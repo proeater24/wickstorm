@@ -1,0 +1,1 @@
+{"name":"wickstorm-video","private":true,"scripts":{"build":"esbuild compress.js --bundle --minify --format=esm --outfile=../site/app/compress.js"},"dependencies":{"esbuild":"0.28.2","mediabunny":"1.66.8"}}

@@ -27,14 +27,34 @@ async function api(action,data={}){
   if(!r.ok)throw Error((await r.json().catch(()=>null))?.error||'Please try again.');
   return r.json();
 }
-let version=0,refresh;
+let version=0,refresh,encoding,previewUrl,nextPage;
+const mobile=matchMedia('(max-width:780px), (max-height:480px)');
+const watching=new IntersectionObserver(entries=>{
+  for(const item of entries){
+    const v=item.target;
+    if(!mobile.matches || !modal.open || item.intersectionRatio<.65 || !v.isConnected){
+      v.pause();continue;
+    }
+    v.muted=true;
+    if(!document.hidden)v.play().catch(()=>{});
+  }
+},{root:panel,threshold:[0,.65]});
+function cleanup(){
+  encoding?.abort();encoding=null;
+  if(previewUrl)URL.revokeObjectURL(previewUrl);
+  previewUrl=null;watching.disconnect();nextPage?.disconnect();
+  panel.querySelectorAll('video').forEach(v=>v.pause());
+  panel.classList.remove('swipe');
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)panel.querySelectorAll('video').forEach(v=>v.pause());});
+
 const nav=row(btn('Explore',()=>feed()),btn('Following',()=>feed('',true)),btn('My profile',()=>feed(me())),btn('+ Post',()=>compose(),'mint'));
 const title=el('strong','');
 modal.append(row(title,btn('Close ×',()=>modal.close())),nav,notice,panel);
 document.body.append(modal);
-modal.onclose=()=>{version++;panel.replaceChildren();};
+modal.onclose=()=>{cleanup();version++;panel.replaceChildren();};
 function open(label='Community'){
-  version++;title.textContent=label;nav.hidden=label!=='Community';msg('');
+  cleanup();version++;title.textContent=label;nav.hidden=label!=='Community';msg('');
   panel.replaceChildren();panel.scrollTop=0;
   if(!modal.open)modal.showModal();
   return version;
@@ -55,7 +75,7 @@ function card(p){
   if(p.kind){
     const image=p.kind==='image/jpeg',media=el(image?'img':'video','visual');
     if(image){media.loading='lazy';media.alt=p.body.slice(0,120);}
-    else{media.playsInline=media.controls=true;media.preload='none';media.onplay=()=>panel.querySelectorAll('video').forEach(v=>{if(v!==media)v.pause()});}
+    else{media.playsInline=media.controls=true;media.loop=media.muted=mobile.matches;watching.observe(media);media.preload='none';media.onplay=()=>panel.querySelectorAll('video').forEach(v=>{if(v!==media)v.pause()});}
     media.src='/api/community?media='+pid;post.append(media);
   }
   post.append(el('p','caption',p.body));
@@ -87,7 +107,7 @@ async function block(name){
   }
 }
 async function feed(name='',following=false){
-  const id=open();
+  const id=open();panel.classList.add('swipe');
   refresh=()=>feed(name,following);
   const find=field('Find a trader by username','',25);
   const search=()=>feed(find.value.trim().replace(/^@/,''));
@@ -95,7 +115,7 @@ async function feed(name='',following=false){
   nav.children[0].classList.toggle('selected',!name&&!following);
   nav.children[1].classList.toggle('selected',following);
   nav.children[2].classList.toggle('selected',name===me());
-  panel.append(row(find,btn('Search',search)),hint('Shared with signed-in players · Simulated trades only'));
+  panel.append(el('section','feed-head',row(find,btn('Search',search)),hint(mobile.matches?'Swipe up for the next post · Simulated trades':'Shared with signed-in players · Simulated trades only')));
   const loading=hint('Loading…');panel.append(loading);
   async function load(before){
     const {profile:p,posts}=await api('feed',{name,following,before});
@@ -113,7 +133,21 @@ async function feed(name='',following=false){
     }
     if(!before&&!posts.length)panel.append(el('div','empty-feed',el('h2','',following?'Follow traders to build your feed':'No posts yet'),hint(following?'Open a profile from Explore and choose Follow.':'Share a chart and explain what you learned.'),btn(following?'Explore':'Write a post',()=>following?feed():compose())));
     panel.append(...posts.map(card));
-    if(posts.length===10)panel.append(btn('More posts',async n=>{await load(posts.at(-1).pid);n.remove();}));
+    if(!before && !name && posts.length && mobile.matches){
+      const first=panel.querySelector('article');
+      first.prepend(el('small','swipe-tip','Swipe up for more · Pull down to search'));
+      panel.scrollTop=first.offsetTop;
+    }
+    if(posts.length===10){
+      const more=btn('More posts',async n=>{nextPage?.disconnect();await load(posts.at(-1).pid);n.remove();});
+      panel.append(more);
+      if(mobile.matches){
+        nextPage=new IntersectionObserver(entries=>{
+          if(id===version && entries.some(e=>e.isIntersecting))more.click();
+        },{root:panel,rootMargin:'0px 0px 400px'});
+        nextPage.observe(more);
+      }
+    }
   }
   try{await load();}catch(e){loading.remove();throw e;}
 }
@@ -137,23 +171,40 @@ function edit(p){
   },'mint'));
 }
 function compose(){
-  open();const caption=field('What was your setup? What would you change?','',1000,true),file=picker('image/*,video/mp4,video/webm');
+  const id=open();const caption=field('What was your setup? What would you change?','',1000,true),file=picker('image/*,video/*');
   const preview=div();
   file.onchange=()=>{
-    const f=file.files[0];preview.replaceChildren();if(!f)return;
-    const v=el(f.type.startsWith('image/')?'img':'video','visual');v.controls=true;v.src=URL.createObjectURL(f);
-    v.onload=v.onloadeddata=()=>URL.revokeObjectURL(v.src);preview.append(v);
+    const f=file.files[0];preview.replaceChildren();msg('');
+    if(previewUrl)URL.revokeObjectURL(previewUrl);
+    if(!f)return;
+    if(f.size>250000000){file.value='';msg('Choose a file under 250 MB.');return;}
+    const v=el(f.type.startsWith('image/')?'img':'video','visual');v.controls=v.playsInline=true;v.src=previewUrl=URL.createObjectURL(f);
+    preview.append(v);
   };
-  panel.append(el('h2','','Share a trading lesson'),caption,hint('Optional photo or short MP4 / WebM up to 3 MB. Photos resize automatically.'),file,preview,hint('Visible to all signed-in players. Only share your own content. Avoid personal details, promotions and claims of guaranteed returns.'),btn('Publish post',async()=>{
+  panel.append(el('h2','','Share a trading lesson'),caption,hint('Add a photo or video up to 250 MB. Larger clips compress on this device to fit 3 MB. Keep them under 2 minutes.'),file,preview,hint('Visible to all signed-in players. Only share your own content. Avoid personal details, promotions and claims of guaranteed returns.'),btn('Publish post',async n=>{
+    if(!caption.value.trim())throw Error('Write a caption first.');
+    const ctrl=encoding=new AbortController();
+    file.disabled=caption.disabled=true;preview.querySelector('video')?.pause();
+    try{
     const f=file.files[0];let data;
     if(f){
       if(f.type.startsWith('image/'))data=await jpeg(f,1440);
       else{
-        if(f.size>3000000)throw Error('Trim your video to 3 MB or less.');
-        data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f);});
+        let clip=f;
+        if(f.size>3000000||!['video/mp4','video/webm'].includes(f.type)){
+          n.textContent='Preparing video…';
+          const {compress}=await import('/app/compress.js');
+          clip=await compress(f,p=>{n.textContent=p;},ctrl.signal);
+        }
+        data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(clip);});
       }
     }
-    await api('publish',{body:caption.value,file:data?.split(',')[1]});await feed();
+    if(id!==version)return;
+    n.textContent='Publishing…';
+    await api('publish',{body:caption.value,file:data?.split(',')[1]});
+    if(id===version)await feed();
+    }catch(e){if(id===version)throw e;}
+    finally{file.disabled=caption.disabled=false;n.textContent='Publish post';}
   },'mint'));
 }
 function train(){

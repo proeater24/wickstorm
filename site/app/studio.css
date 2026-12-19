@@ -75,3 +75,17 @@
 @media(max-width:780px),(max-height:480px){
  .top{padding-left:max(9px,env(safe-area-inset-left));padding-right:max(9px,env(safe-area-inset-right))}
 }
+@media(max-width:780px),(max-height:480px){
+ .studio-body.swipe{position:relative;flex:1;min-height:0;padding:0;gap:0;scroll-snap-type:y mandatory;scrollbar-width:none}
+ .swipe>.feed-head,.swipe>.profile-box,.swipe>.empty-feed,.swipe>.chip{scroll-snap-align:start;padding:14px}
+ .swipe>article.story{scroll-snap-align:start;scroll-snap-stop:always;min-height:100%;border:0;border-radius:0;border-bottom:1px solid var(--rule);background:linear-gradient(#080c0f,#10171a);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:16px 14px}
+ .swipe>article.story>*{flex-shrink:0}
+ .swipe>article.story>.visual{flex:1 0 auto;min-height:0;max-height:calc(100dvh - 355px - env(safe-area-inset-bottom) - env(safe-area-inset-top));object-fit:contain}
+ .swipe>article.story>.caption{font-size:17px;line-height:1.42}
+ .swipe .swipe-tip{color:#a2b5b1;text-align:center;font-size:12px}
+ .swipe>article.story:not(:has(.visual))>.caption{font-size:clamp(19px,5vw,25px);font-weight:550}
+ .swipe>article.story:not(:has(.visual))>.flexline:first-of-type{margin-bottom:10px}
+ .swipe>.chip{margin:16px}
+}
+@media(max-height:520px){.swipe>article.story>.visual{max-height:60dvh}}
+@media(min-width:781px) and (min-height:481px){.swipe-tip{display:none}}
