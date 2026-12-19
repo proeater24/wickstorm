@@ -1,3 +1,4 @@
+if (!document.documentElement.classList.contains('portrait-host')) {
 const picker=document.getElementById('picker');
 // The download page: which device you have, what can be downloaded right now, installing on phones, and the live strip of candles.
 (() => {
@@ -165,3 +166,4 @@ function renderOptions(){
 document.querySelector('.device-toggle').onclick=()=>{renderOptions();picker.showModal();
 };
 picker.onclick=e=>{if(e.target===picker)picker.close()};
+}

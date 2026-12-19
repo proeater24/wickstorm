@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  if (document.documentElement.classList.contains('portrait-host')) return;
   const $ = id => document.getElementById(id);
   const text = (id,value) => { $(id).textContent = value; };
   const known = new Set(Market.LIST.map(([s]) => s));
