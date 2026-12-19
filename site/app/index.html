@@ -18,11 +18,11 @@
 <script defer src="/app/lightweight-charts.js"></script>
 <script defer src="/app/market.js"></script>
 <script defer src="/app/account.js"></script>
-<script defer src="/app/login.js?v=intervals"></script>
+<script defer src="/app/login.js?v=space"></script>
 <link rel="stylesheet" href="/app/login.css?v=touch2">
 <link rel="stylesheet" href="/app/studio.css?v=touch2"><script defer src="/app/studio.js?v=touch2"></script>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="/app/phone.css?v=touch2">
+<link rel="stylesheet" href="/app/phone.css?v=space">
 <script src="/app/phone.js?v=touch2"></script>
 </head>
 <body class="locked" data-page="trade">
@@ -119,6 +119,9 @@
         <p><span class="price" id="price"></span> <span id="change"></span></p>
       </div>
       <button type="button" class="star" id="star"></button>
+      <button type="button" id="expand-chart" aria-label="Expand chart" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="expand" d="M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5"/><path class="shrink" d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg>
+      </button>
     </div>
     <div class="tools">
       <div class="segments" id="sizes" role="group" aria-label="Candle length"></div>

@@ -1,10 +1,11 @@
-/* Reserve an opaque strip outside the header, even if iOS reports a zero inset. */
-:root { --phone-top:env(safe-area-inset-top,0px) }
-html.iphone { --phone-top:max(64px,env(safe-area-inset-top,0px)) }
-html.iphone.compact { --phone-top:max(32px,env(safe-area-inset-top,0px)) }
+/* Safari can reserve the status bar itself. Only inset content by the exposed area. */
+:root { --phone-top:env(safe-area-inset-top,0px); --phone-bottom:env(safe-area-inset-bottom,0px) }
+html.sideways[data-turn="-90"] { --phone-top:env(safe-area-inset-left,0px); --phone-bottom:env(safe-area-inset-right,0px) }
+html.sideways[data-turn="90"] { --phone-top:env(safe-area-inset-right,0px); --phone-bottom:env(safe-area-inset-left,0px) }
+#expand-chart {display:none}
 @media (max-width:780px), (max-height:480px) {
   body[data-page] { padding-top:var(--phone-top);background:#000 }
-  body[data-page]>.top { height:52px;padding-block:6px;flex:none;background:#000;isolation:isolate }
+  body[data-page]>.top { height:44px;padding-block:4px;flex:none;background:#000;isolation:isolate }
   body[data-page] .toast {top:calc(var(--phone-top) + 54px)}
   body[data-page] #gate {padding-top:calc(var(--phone-top) + 22px)}
   body[data-page] dialog.studio {padding-top:var(--phone-top)}
@@ -12,8 +13,7 @@ html.iphone.compact { --phone-top:max(32px,env(safe-area-inset-top,0px)) }
 }
 html.handset body:not([data-page])>.top {border-top:var(--phone-top) solid black;background:black}
 /* Rotate the document once. Native modal dialogs live in the top layer. */
-html.iphone .pages {padding-bottom:max(20px,env(safe-area-inset-bottom))}
-html.iphone.compact .pages {padding-bottom:env(safe-area-inset-bottom)}
+html.handset .pages {padding-bottom:var(--phone-bottom)}
 html.sideways {overflow:hidden;background:#000;--portrait:translate(-50%,-50%) rotate(var(--turn)) scale(var(--fit))}
 html.sideways body,html.sideways dialog:modal {
  position:fixed;inset:50% auto auto 50%;margin:0;transform:var(--portrait);transform-origin:center;
@@ -21,7 +21,7 @@ html.sideways body,html.sideways dialog:modal {
 html.sideways body {width:var(--pw);height:var(--ph);padding-inline:0;overflow:hidden}
 html.sideways body:not([data-page]) {overflow-y:auto;--side:16px}
 html.sideways dialog:modal {width:min(420px,calc(var(--pw) - 28px));max-width:var(--pw);max-height:calc(var(--ph) - 100px)}
-html.sideways dialog.studio:modal {width:var(--pw);height:var(--ph);max-height:var(--ph);padding-block:var(--phone-top) 20px}
+html.sideways dialog.studio:modal {width:var(--pw);height:var(--ph);max-height:var(--ph);padding-block:var(--phone-top) var(--phone-bottom)}
 html.sideways .studio .visual {max-height:calc(var(--ph) - 390px)}
 html.sideways .studio>.flexline:nth-child(2) button {font-size:12px}
 html.sideways .top {padding-inline:9px}
@@ -33,7 +33,7 @@ html.sideways .toast {width:calc(var(--pw) - 28px)}
 html.sideways #gate {padding-inline:20px}
 html.sideways #gate h1 {font-size:28px}
 html.sideways .entry {min-width:0}
-html.sideways .pages {padding-bottom:20px}
+
 html.sideways .top .brand {font-size:14px;gap:4px}
 html.sideways .top .brand svg {width:22px}
 html.sideways .top nav {gap:8px}
@@ -42,3 +42,19 @@ html.sideways .top nav :is(.button,button) {font-size:12px;padding:6px}
 html.sideways .hero h1 {font-size:40px}
 html.sideways .hero .lead {font-size:16px}
 html.sideways #picker:modal {padding:12px;font-size:14px}
+
+@media(max-width:780px),(max-height:480px){
+ #expand-chart {display:grid;place-items:center;width:38px;height:40px;flex:none;border:0;border-radius:8px;background:#10161b;color:#dde6ec}
+ #expand-chart svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ #expand-chart .shrink,body[data-big="stage"] #expand-chart .expand {display:none}
+ body[data-big="stage"] #expand-chart .shrink {display:block}
+ .stage-head {gap:6px}
+ .stage-head .star {flex:none;width:34px}
+ .stage-head .title :is(h2,#price,#change) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body[data-big="stage"] :is(.pages,.quick,#trade,.top,.side,#pill) {display:none!important}
+ body[data-big="stage"] {padding-bottom:var(--phone-bottom)}
+ body[data-big="stage"] .stage {padding-top:3px}
+ body[data-big="stage"] #expand-chart {color:var(--up)}
+ body[data-big="stage"] .tools {margin-top:3px}
+}
+@media(max-width:355px){.stage-head .disc.big {display:none}}

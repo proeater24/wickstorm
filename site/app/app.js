@@ -953,6 +953,8 @@
   // Grows one part of the page, then asks the browser for the whole screen. Messages still show on top this way.
   const big = () => document.body.dataset.big;
   function goBig(part) {
+    $('expand-chart').setAttribute('aria-pressed',String(part==='stage'));
+    $('expand-chart').setAttribute('aria-label',part==='stage'?'Restore chart':'Expand chart');
     if (part) document.body.dataset.big = part;
     else delete document.body.dataset.big;
     document.body.classList.remove('trading');
@@ -1040,6 +1042,7 @@
       const step = { ArrowRight: 20, ArrowLeft: -20 }[e.key];
       if (step) { widen(view.list + step); remember(); }
     });
+    $('expand-chart').onclick=()=>goBig(big()==='stage'?'':'stage');
     $('to-now').addEventListener('click', resetChart);
     all('[data-zoom]').forEach(b => b.addEventListener('click', () => zoom(Number(b.dataset.zoom))));
     all('[data-stretch]').forEach(b => b.addEventListener('click', () => stretch(Number(b.dataset.stretch))));
