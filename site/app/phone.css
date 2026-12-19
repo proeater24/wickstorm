@@ -1,0 +1,21 @@
+/* Reserve an opaque strip outside the header, even if iOS reports a zero inset. */
+:root { --phone-top:env(safe-area-inset-top,0px) }
+html.iphone { --phone-top:max(64px,env(safe-area-inset-top,0px)) }
+html.iphone.compact { --phone-top:max(32px,env(safe-area-inset-top,0px)) }
+@media (max-width:780px), (max-height:480px) {
+  body[data-page] { padding-top:var(--phone-top);background:#000 }
+  body[data-page]>.top { height:52px;padding-block:6px;flex:none;background:#000;isolation:isolate }
+  body[data-page] .toast {top:calc(var(--phone-top) + 54px)}
+  body[data-page] #gate {padding-top:calc(var(--phone-top) + 22px)}
+  body[data-page] dialog.studio {padding-top:var(--phone-top)}
+  body[data-page].ordering .ticket {max-height:calc(100dvh - var(--phone-top) - 12px)}
+}
+html.handset body:not([data-page])>.top {border-top:var(--phone-top) solid black;background:black}
+html.turn-phone body {overflow:hidden}
+html.turn-phone body>* {visibility:hidden!important}
+html.turn-phone dialog::backdrop {background:transparent;backdrop-filter:none}
+html.turn-phone body::after {
+  content:"Turn your phone upright to use Wickstorm";
+  position:fixed;inset:0;display:grid;place-items:center;background:#000;color:#f2f5f7;
+  padding:24px;text-align:center;font:650 20px/1.4 Archivo,system-ui,sans-serif;z-index:2147483647
+}

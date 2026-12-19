@@ -4,6 +4,7 @@
   "short_name": "Wickstorm",
   "start_url": "/app/",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#000000",
   "theme_color": "#000000",
   "icons": [
