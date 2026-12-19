@@ -137,7 +137,7 @@
     timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: ROOM, minBarSpacing: .3 },
     crosshair: { mode: LC.CrosshairMode.Normal, vertLine: { color: '#5b6671', labelBackgroundColor: css('--on') }, horzLine: { color: '#5b6671', labelBackgroundColor: css('--on') } },
     handleScroll: { vertTouchDrag: false },
-    handleScale: { axisPressedMouseMove: { time: true, price: false } }, // stretching by the prices is done below, so the chart keeps following the price
+    handleScale: { pinch:false, axisPressedMouseMove: { time: true, price: false } }, // stretching by the prices is done below, so the chart keeps following the price
   };
   const chart = LC.createChart($('chart'), chartLook);
   const plain = { priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false };
@@ -193,13 +193,14 @@
   let lift = 0; // how far you dragged a stretched chart up or down, in price
   const usual = () => (phone.matches ? 8 : 9);
   const barWidth = () => {
-    const { from, to } = chart.timeScale().getVisibleLogicalRange();
-    return chart.timeScale().width() / (to - from);
+    const r=chart.timeScale().getVisibleLogicalRange();
+    return r && r.to>r.from && chart.timeScale().width() ? chart.timeScale().width()/(r.to-r.from) : usual();
   };
   function showNow() {
     moved = false;
     const width = chart.timeScale().width() || $('chart').clientWidth;
-    const fit = width / (thick ?? usual());
+    if(!width || !list.length)return;
+    const fit = Math.max(12,Math.min(list.length,width/(thick || usual())));
     chart.priceScale('right').applyOptions({ autoScale: true });
     chart.timeScale().setVisibleLogicalRange({ from: list.length + ROOM - fit, to: list.length + ROOM });
     lineColor();
@@ -243,7 +244,36 @@
     };
     let drag = null;
     const fingers = new Set();
+    let pinch=null;
+    const measure=e=>{
+      const [a,b]=e.touches;
+      const w=chart.timeScale().width();
+      const center=((a.clientX+b.clientX)/2-box.getBoundingClientRect().left)/w;
+      return {distance:Math.max(12,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),x:Math.max(0,Math.min(1,center))};
+    };
+    function gesture(e){
+      if(e.touches.length!==2){pinch=null;return;}
+      if(e.cancelable)e.preventDefault();
+      drag=null;
+      const scale=chart.timeScale(),range=scale.getVisibleLogicalRange();
+      if(!range||!scale.width())return;
+      const {x,distance}=measure(e);
+      if(!pinch){
+        const span=range.to-range.from;
+        pinch={span,distance,anchor:range.from+x*span,live:range.to>=list.length-1};
+        return;
+      }
+      const span=Math.max(12,Math.min(list.length,pinch.span*pinch.distance/distance));
+      const to=Math.min(list.length+ROOM,Math.max(pinch.live ? list.length+Math.min(ROOM,span*.15) : span-1,pinch.anchor+(1-x)*span));
+      moved=true;
+      scale.setVisibleLogicalRange({from:to-span,to});
+    }
+    for(const type of ['touchstart','touchmove'])box.addEventListener(type,gesture,{capture:true,passive:false});
+    for(const type of ['touchend','touchcancel'])box.addEventListener(type,()=>{pinch=null;drag=null;},{capture:true});
+    for(const type of ['gesturestart','gesturechange'])box.addEventListener(type,e=>e.preventDefault(),{passive:false});
+
     box.addEventListener('pointerdown', e => {
+      if(e.pointerType==="touch"){drag=null;return;}
       fingers.add(e.pointerId);
       drag = fingers.size > 1 ? null : { y: e.clientY, prices: onPrices(e) }; // two fingers zoom
     });
@@ -270,9 +300,12 @@
   }
   // Keeps the right side where it is, so you zoom in on the newest candles you see.
   function zoom(by) {
-    const { from, to } = chart.timeScale().getVisibleLogicalRange();
-    moved = true;
-    chart.timeScale().setVisibleLogicalRange({ from: to - Math.max(12, Math.min(list.length + ROOM, (to - from) * by)), to });
+    const range=chart.timeScale().getVisibleLogicalRange();
+    if(!range)return;
+    const span=Math.max(12,Math.min(list.length,(range.to-range.from)*by));
+    const to=Math.min(list.length+ROOM,Math.max(span-1,range.to));
+    moved=true;
+    chart.timeScale().setVisibleLogicalRange({from:to-span,to});
   }
   // The line is green when the price rose over what you see, and red when it fell.
   let lineTone;
@@ -825,6 +858,7 @@
   // ---- Actions ----
 
   function attempt(work) {
+    if (Wick.guest) return Wick.signIn();
     try {
       work();
     } catch (err) {
@@ -871,7 +905,7 @@
   function goPage(name) {
     document.body.dataset.page = name;
     order(false);
-    all('.pages button').forEach(b => b.setAttribute('aria-current', b.dataset.page === name ? 'page' : 'false'));
+    all('.pages button[data-page]').forEach(b => b.setAttribute('aria-current', b.dataset.page === name ? 'page' : 'false'));
     if (name === 'markets') { orderRows(); updateRows(); }
     if (name === 'mine') openTab('open');
     if (name === 'learn') openTab('learn');
@@ -920,7 +954,18 @@
     if (name === 'score') renderScore();
   }
 
+  window.practiceGame = () => acc;
+  window.practiceMoney = n => money(n);
   function listen() {
+    for(const button of all('[data-budget]')) button.onclick=()=>{
+      const {stop}=ticketValues(), a=asset(view.sym);
+      if(!(stop>0 && stop<100)){ $('stop').focus();toast('Set a stop between 0 and 100% first.');return; }
+      const risk=Math.max(0,A.equity(acc,priceOf))*Number(button.dataset.budget)/100;
+      const factor=Math.min(1,view.lev*(stop/100+2*a.fee+a.spread)/(1+a.fee));
+      const amount=Math.min(A.power(acc),risk/factor);
+      $('amount').value=String(Math.floor(A.fromDollars(amount,view.money)*100)/100);
+      updateSums();toast('Sized for about '+money(risk)+' risk or less. A gap can cause a larger loss.');
+    };
     for (const [size, label] of Object.entries(SIZES)) {
       $('sizes').append(el('button', { type: 'button', 'data-size': size, onclick: () => { view.size = Number(size); remember(); applyLook(); drawChart(); } }, label));
     }
@@ -940,7 +985,7 @@
       renderSide();
       order(true);
     }));
-    all('.pages button').forEach(b => b.addEventListener('click', () => goPage(b.dataset.page)));
+    all('.pages button[data-page]').forEach(b => b.addEventListener('click', () => goPage(b.dataset.page)));
     for (const id of ['sheet-close', 'shade']) {
       $(id).addEventListener('click', () => {
         adding = false;
@@ -1177,7 +1222,7 @@
     openTab($(view.tab) ? view.tab : 'crowd');
     put($('live'), `${world.bots.toLocaleString('en-US')} bots trading now`);
     if (events.length) toast(tell(events));
-    if (!saved) {
+    if (!saved && !Wick.guest) {
       $('welcome-bots').textContent = world.bots.toLocaleString('en-US');
       $('welcome').showModal();
     }

@@ -97,6 +97,11 @@ module.exports = function accounts(sql) {
         const [row] = await sql`SELECT salt,verifier FROM players WHERE id=${player.id}`;
         const check = await passwordHash(b.password,row.salt);
         if (!timingSafeEqual(Buffer.from(row.verifier),Buffer.from(check))) return fail(403,failure);
+        const [checkPosts]=await sql`SELECT to_regclass('public.posts') AS posts`;
+        if(checkPosts.posts){
+          const files=await sql`SELECT media FROM posts WHERE uid=${player.id} AND media IS NOT NULL`;
+          if(files.length)await require('@vercel/blob').del(files.map(x=>x.media));
+        }
         await sql`DELETE FROM players WHERE id=${player.id} AND verifier=${check}`;
         set(''); return res.json({});
       }

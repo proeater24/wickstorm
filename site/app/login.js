@@ -36,8 +36,8 @@
   let user, mode, busy = false, paused = false, active = false, current, pending, sending;
   const prefix = () => 'wick:'+user.id+':';
   const storage = {
-    getItem: k => localStorage.getItem(prefix()+k),
-    setItem: (k,v) => localStorage.setItem(prefix()+k,v)
+    getItem: k => { try{return localStorage.getItem(prefix()+k);}catch{return null;} },
+    setItem: (k,v) => { try{localStorage.setItem(prefix()+k,v);}catch(err){if(user.id!=='guest')throw err;} }
   };
   const show = (id,on) => { $(id).hidden = !on; };
   const api = async (action,body={}) => {
@@ -156,8 +156,34 @@
     catch { status('Device storage is full. Saving online…',true); }
     flush();
   }
+  function preview() {
+    const signIn=()=>location.assign('/app/?signin=1');
+    user={id:'guest'};
+    document.body.classList.add('guest');
+    text('who','Sign in');
+    $('identity').setAttribute('aria-label','Sign in');
+    $('identity').onclick=signIn;
+    const protect=e=>{
+      if(!e.target.closest('[data-quick],#trade,#go,#community,#feed-phone,#reset,[data-open-file],#save-file,#open button'))return;
+      e.preventDefault();e.stopImmediatePropagation();signIn();
+    };
+    document.addEventListener('click',protect,true);
+    $('ticket').addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();signIn();},true);
+    window.Wick={guest:true,signIn,storage,owner:prefix()+'paper-owner',track(){},save(){},paused:false};
+    launch();
+  }
+  function launch(){
+    show('gate',false);
+    document.body.classList.remove('locked');
+    const script=document.createElement('script');
+    script.src='/app/app.js';document.head.append(script);
+  }
   function enter() {
-    if (!user.id) return switchTo(localStorage.getItem('wick-return')?'login':'signup');
+    if (!user.id) {
+      if(!new URLSearchParams(location.search).has('signin'))return preview();
+      return switchTo(localStorage.getItem('wick-return')?'login':'signup');
+    }
+    if(location.search)history.replaceState(null,'','/app/');
     current = user.game;
     const draft = read(prefix()+'pending');
     if (draft && valid(draft.game)) {
@@ -204,16 +230,13 @@
     window.Wick = {storage, owner:prefix()+'paper-owner', game:current, save, flush,
       get paused(){return paused||!active;}, track(game){current=game;}, pending:!!pending};
     $('access').reset();
-    show('gate',false);
-    document.body.classList.remove('locked');
-    const script = document.createElement('script');
-    script.src='/app/app.js'; document.head.append(script);
+    launch();
   }
   $('retry-access').onclick = () => location.reload();
   (async () => {
     try {
-      localStorage.setItem('wick-storage','1');
-      user = await api('session');
+      try { localStorage.setItem('wick-storage','1'); } catch { if(location.search)throw Error('Storage unavailable'); }
+      user = await api('session').catch(e=>{ if(location.search)throw e; return {}; });
       enter();
     } catch {
       text('loading','Couldn’t open your account. Check your connection and allow cookies and local storage.');

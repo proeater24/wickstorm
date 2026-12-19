@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wickstorm, a trading simulator with play money</title>
 <meta name="description" content="Trade a wild, made-up market with play money. Free for Windows, Mac, Linux, Android, iPhone and your browser.">
 <meta name="theme-color" content="#000000">
@@ -26,8 +26,9 @@
 <body>
 <header class="top">
   <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16d98a"/><path d="M11.5 13v12M20.5 6v16" stroke="#000" stroke-width="1.8" stroke-linecap="round"/><rect x="8.5" y="16" width="6" height="6.5" rx="1.4"/><rect x="17.5" y="9" width="6" height="10" rx="1.4"/></svg>Wickstorm</a>
-  <nav><a href="/help/">Help</a><a class="button line" href="/app/">Use in browser</a></nav>
+  <nav><button class="device-toggle" aria-haspopup="dialog">Devices ▾</button><a href="/help/">Help</a><a class="button line" href="/app/">Use in browser</a></nav>
 </header>
+<dialog id="picker"><form method="dialog"><strong>Choose your device</strong><button aria-label="Close">×</button></form><div id="options"></div></dialog>
 <main>
   <section class="hero">
     <h1>Trade a wild market with play money</h1>

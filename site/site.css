@@ -118,3 +118,19 @@ footer nav a { min-height: 40px; display: grid; place-items: center; }
   .files .mine h3::after { display: block; margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.top{position:sticky;top:0;z-index:12;background:#000;border-bottom:1px solid var(--rule)}
+html{scroll-padding-top:96px}.top{border-top:env(safe-area-inset-top,0px) solid black}
+.device-toggle,#picker button{font:inherit;color:var(--ink);border:0;background:none;cursor:pointer}
+.device-toggle{padding:0;color:var(--up);font-weight:650}
+#picker{margin:auto;padding:20px;background:#0b1013;color:white;border:1px solid #283239;border-radius:20px;width:min(520px,94vw);max-height:92dvh}
+#picker::backdrop{background:#000b;backdrop-filter:blur(8px)}
+#picker form{display:flex;align-items:center;justify-content:space-between;font-size:21px;margin-bottom:10px}
+#picker form button{font-size:26px}
+#options{display:grid;gap:6px}
+#options button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:13px 12px;background:#151c20;border-radius:10px}
+#options button:hover{background:#163327}
+#options small{color:var(--up);text-align:right;font-size:12px;max-width:45%}
+#options button:disabled{opacity:.6;cursor:default}
+@media(max-width:620px){.top nav a[href="/help/"]{display:none}.top{padding:11px 12px;gap:4px}.top .brand{font-size:15px;gap:5px}.top .brand svg{width:24px}.top nav{gap:10px}.device-toggle,.top .button{font-size:13px}.top .button{padding:8px}.hero{padding-top:32px}#options button{font-size:14px}}
+@media(max-width:355px){.top .brand{font-size:0}}

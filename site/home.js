@@ -1,3 +1,4 @@
+const picker=document.getElementById('picker');
 // The download page: which device you have, what can be downloaded right now, installing on phones, and the live strip of candles.
 (() => {
   'use strict';
@@ -73,6 +74,7 @@
       if (reply.ok && found.version && found.files) ready = found;
     } catch { /* then everything says Coming soon, and the browser version still works */ }
     showDownloads();
+    if(picker.open)renderOptions();
     mainButton();
   }
 
@@ -146,3 +148,20 @@
   strip();
   if (NAMES[mine]) document.querySelectorAll(`[data-device~="${mine}"]`).forEach(row => row.classList.add('mine'));
 })();
+
+
+function renderOptions(){
+  const options=document.getElementById('options');options.replaceChildren();
+  for(const item of document.querySelectorAll('#downloads [data-device]')){
+    const link=document.createElement('button');
+    const label=document.createElement('b'),sub=document.createElement('small');
+    label.textContent=item.querySelector('h3').textContent;
+    const action=item.querySelector('.get a,.get button');
+    sub.textContent=action?item.querySelector('.about').textContent:item.querySelector('.get').textContent;
+    link.append(label,sub);link.disabled=!action;
+    link.onclick=()=>{picker.close();action.click()};options.append(link);
+  }
+}
+document.querySelector('.device-toggle').onclick=()=>{renderOptions();picker.showModal();
+};
+picker.onclick=e=>{if(e.target===picker)picker.close()};
