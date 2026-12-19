@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wickstorm, a trading simulator with play money</title>
+<meta name="description" content="Trade a wild, made-up market with play money. Free for Windows, Mac, Linux, Android, iPhone and your browser.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Wickstorm, a trading simulator with play money">
+<meta property="og:description" content="Trade a wild, made-up market with play money. Free for Windows, Mac, Linux, Android, iPhone and your browser.">
+<meta property="og:image" content="https://wickstorm.vercel.app/img/share.jpg">
+<meta property="og:url" content="https://wickstorm.vercel.app/">
+<meta name="twitter:card" content="summary_large_image">
+<script src="/early.js"></script>
+<link rel="manifest" href="/app/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wickstorm">
+<script defer src="/app/market.js"></script>
+<script defer src="/home.js"></script>
+<link rel="icon" href="/app/icon-192.png">
+<link rel="preload" href="/app/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16d98a"/><path d="M11.5 13v12M20.5 6v16" stroke="#000" stroke-width="1.8" stroke-linecap="round"/><rect x="8.5" y="16" width="6" height="6.5" rx="1.4"/><rect x="17.5" y="9" width="6" height="10" rx="1.4"/></svg>Wickstorm</a>
+  <nav><a href="/help/">Help</a><a class="button line" href="/app/">Use in browser</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <h1>Trade a wild market with play money</h1>
+    <p class="lead">Wickstorm is a trading simulator. The prices are made up, they never stop moving, and everyone who opens it sees the same ones. Learn how trading works without risking a penny.</p>
+    <div class="start">
+      <div id="main"><a class="button big" href="/app/">Use in browser</a></div>
+      <p id="main-note"><a href="#downloads">All downloads</a></p>
+    </div>
+  </section>
+
+  <figure class="live">
+    <figcaption>Solana on Wickstorm right now: <b id="strip-now"></b> <span id="strip-time"></span></figcaption>
+    <canvas id="strip" role="img" aria-label="Live candles from the simulated Solana market"></canvas>
+  </figure>
+
+  <section class="shots" aria-label="Screenshots">
+    <img class="pc" src="/img/pc-1600.webp" srcset="/img/pc-960.webp 960w, /img/pc-1600.webp 1600w, /img/pc-2560.webp 2560w" sizes="(max-width: 760px) 100vw, 1100px" width="2880" height="1800" alt="Wickstorm on a PC: the list of markets, a Bitcoin candle chart and an open trade that is slightly down">
+    <img class="phone" src="/img/phone-480.webp" srcset="/img/phone-480.webp 480w, /img/phone-900.webp 900w" sizes="(max-width: 760px) 70vw, 260px" width="1170" height="2400" alt="Wickstorm on a phone: a Bitcoin candle chart with Buy and Short buttons">
+  </section>
+
+  <section class="do">
+    <h2>What you can do</h2>
+    <div class="wide">
+      <img loading="lazy" src="/img/trade-820.webp" srcset="/img/trade-820.webp 820w, /img/trade-1640.webp 1640w" sizes="(max-width: 760px) 100vw, 720px" width="1640" height="990" alt="The chart with a blue line that shows where the trade starts making a profit">
+      <div><h3>See where profit starts</h3><p>A blue line on the chart marks the price where your trade has paid for its own costs. Past it, you're winning.</p></div>
+    </div>
+    <div class="wide flip">
+      <img loading="lazy" src="/img/moving-585.webp" srcset="/img/moving-585.webp 585w, /img/moving-1170.webp 1170w" sizes="(max-width: 760px) 100vw, 460px" width="1170" height="608" alt="The Moving now list with the markets that jumped or dropped the most in 2 minutes">
+      <div><h3>Catch a breakout</h3><p>Every few minutes a market makes a strong run. Moving now lists the biggest ones, so you can practise getting in, and getting out before it turns.</p></div>
+    </div>
+    <ul class="facts">
+      <li><b>68 markets.</b> Crypto, stocks, commodities and currencies. The names are real, the prices aren't.</li>
+      <li><b>Up or down.</b> Buy when you think it goes up, short when you think it goes down.</li>
+      <li><b>Safety tools.</b> Practise stop losses, take profits and limit orders until they're a habit.</li>
+      <li><b>Leverage up to 20×.</b> Find out here, for free, how quickly it empties an account.</li>
+      <li><b>One market for everyone.</b> Your friends see the same candles at the same moment.</li>
+      <li><b>A score that tells the truth.</b> Wins, losses, fees and your worst drop, all in one place.</li>
+    </ul>
+  </section>
+
+  <section class="honest">
+    <h2>It's a simulator, not a shortcut</h2>
+    <p>Prices here move much more than real ones, and big runs are far easier to catch. Doing well in Wickstorm doesn't mean you'd make money for real. Most people who day trade with real money lose some of it.</p>
+  </section>
+
+  <section id="downloads">
+    <h2>Downloads</h2>
+    <ul class="files">
+    <li data-device="windows"><h3>Windows</h3><p>Windows 10 or 11, 64-bit</p><p class="about" id="about-windows"></p><div class="get" data-file="windows" data-name="Windows"><span class="soon">Checking</span></div></li>
+    <li data-device="mac"><h3>Mac with Apple chip</h3><p>M1 or newer, macOS 13 or newer</p><p class="about" id="about-macArm"></p><div class="get" data-file="macArm" data-name="Mac with Apple chip"><span class="soon">Checking</span></div></li>
+    <li data-device="mac"><h3>Mac with Intel chip</h3><p>macOS 13 or newer</p><p class="about" id="about-macIntel"></p><div class="get" data-file="macIntel" data-name="Mac with Intel chip"><span class="soon">Checking</span></div></li>
+    <li data-device="linux"><h3>Linux</h3><p>64-bit AppImage for most versions of Linux</p><p class="about" id="about-linux"></p><div class="get" data-file="linux" data-name="Linux"><span class="soon">Checking</span></div></li>
+    <li data-device="android"><h3>Android</h3><p>Chrome, Edge or Samsung Internet</p><p class="about">Always the newest version, under 1 MB</p><div class="get" data-install><a class="button" href="#android">See steps</a></div></li>
+    <li data-device="chromebook"><h3>Chromebook</h3><p>Chrome</p><p class="about">Always the newest version, under 1 MB</p><div class="get" data-install><a class="button" href="#android">See steps</a></div></li>
+    <li data-device="iphone ipad"><h3>iPhone and iPad</h3><p>Safari</p><p class="about">Always the newest version, under 1 MB</p><div class="get"><a class="button" href="#iphone">See steps</a></div></li>
+    </ul>
+    <p class="after">Windows and Mac may say they don't recognise the developer. <a href="/help/#warning">Here's why, and what to do</a>.</p>
+    <p class="after">Already trading in your browser? <a href="/help/#move">Take your account with you</a>.</p>
+  </section>
+
+  <section id="iphone">
+    <h2>iPhone and iPad</h2>
+    <ol class="steps">
+      <li>
+        <div class="pic"><small>wickstorm.vercel.app</small><div class="bar"><i></i><span class="hit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M7 10.5H5.5v10h13v-10H17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><i></i></div></div>
+        <p><b>Tap Share in Safari.</b> Open this page there first. On newer iPhones, Share is behind the three dots. On an iPad, it's at the top.</p>
+      </li>
+      <li>
+        <div class="pic"><div class="sheet"><span>Copy <em></em></span><span class="hit">Add to Home Screen <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><span>Print <em></em></span></div></div>
+        <p><b>Choose Add to Home Screen.</b> Scroll down in the list if you don't see it.</p>
+      </li>
+      <li>
+        <div class="pic"><div class="sheet add"><div><span>Cancel</span><span class="hit">Add</span></div><p><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16d98a"/><path d="M11.5 13v12M20.5 6v16" stroke="#000" stroke-width="1.8" stroke-linecap="round"/><rect x="8.5" y="16" width="6" height="6.5" rx="1.4"/><rect x="17.5" y="9" width="6" height="10" rx="1.4"/></svg><b>Wickstorm</b></p></div></div>
+        <p><b>Tap Add.</b> Wickstorm is now on your home screen and opens full screen.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section id="android">
+    <h2>Android and Chromebook</h2>
+    <p id="install-note" role="status">On your phone or Chromebook, the Install button on this page asks your browser to do it. If nothing happens, do it by hand.</p>
+    <div class="two">
+      <div><h3>Android</h3><ol><li>Open wickstorm.vercel.app in Chrome.</li><li>Tap the three dots at the top right.</li><li>Tap Add to Home screen, then Install.</li></ol></div>
+      <div><h3>Chromebook</h3><ol><li><a href="/app/">Open Wickstorm</a> in Chrome.</li><li>Click the install icon at the right end of the address bar.</li><li>Click Install. You'll find Wickstorm in the launcher.</li></ol></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Wickstorm is a trading simulator with play money. Prices are made up. It has no connection with the companies, coins or currencies it names.</p>
+  <nav><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/help/">Help</a><a href="https://www.tradingview.com/">Charts by TradingView</a></nav>
+</footer>
+</body>
+</html>

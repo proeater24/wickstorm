@@ -1,0 +1,36 @@
+WICKSTORM TERMS
+Last changed: 19 December 2026
+
+What Wickstorm is
+-----------------
+Wickstorm is a trading simulator for learning and fun. You trade with play money. It has no value, and you can't swap it for real money or anything else.
+
+The prices are made up by a computer. They are not real market prices, even though the markets carry real names. Wickstorm has no connection with the companies, coins or currencies it names, and none of them support it.
+
+Not financial advice
+--------------------
+Nothing in Wickstorm tells you what to do with real money. Prices here move far more than real ones, and big runs are much easier to catch. Doing well here does not mean you would make money in real markets, where most day traders lose.
+
+Your account
+------------
+Your play-money account is saved on your own device, not on a server. If you clear your browser's data, lose the device or delete the app's data, the account is gone and nobody can bring it back. You can save it to a file under Score.
+
+Using it fairly
+---------------
+Wickstorm is free. Please don't attack or overload the service, and don't pass off results from here as real trading results.
+
+No guarantees
+-------------
+Wickstorm comes as it is. It may have mistakes, be offline, change or stop. As far as the law allows, its maker isn't responsible for losses that come from using it. Rights that the law gives you and that can't be taken away stay yours.
+
+Updates
+-------
+The trading part loads from wickstorm.vercel.app, so you always get the newest version. The desktop app also updates itself on Windows and Linux. On a Mac it tells you when there is a new version.
+
+If you are under 18
+-------------------
+Please go through these terms with a parent or guardian.
+
+Changes to these terms
+----------------------
+If the terms change, the new ones appear at wickstorm.vercel.app/terms with a new date.

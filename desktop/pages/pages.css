@@ -1,0 +1,21 @@
+@font-face { font-family: Archivo; src: url(archivo.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; }
+:root { color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100vh; display: grid; align-content: center; justify-items: center; padding: 32px; background: #000; color: #f2f5f7; font: 400 16px/1.5 Archivo, system-ui, sans-serif; }
+main { width: min(560px, 100%); display: grid; gap: 18px; }
+svg.logo { width: 60px; height: 60px; }
+h1 { font-size: 34px; font-stretch: 112%; font-weight: 700; line-height: 1.12; letter-spacing: -.01em; }
+p { color: #c3ccd4; }
+iframe { width: 100%; height: min(46vh, 420px); border: 1px solid #1b2127; border-radius: 8px; background: #0a0d10; color-scheme: dark; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+a { display: inline-grid; place-items: center; min-height: 48px; padding: 8px 24px; border-radius: 8px; font-weight: 650; text-decoration: none; color: #f2f5f7; border: 1px solid #2a323a; }
+a.go { background: #16d98a; border-color: #16d98a; color: #000; }
+a:hover { filter: brightness(1.12); }
+a:focus-visible { outline: 2px solid #8fd8ff; outline-offset: 2px; }
+ol { padding-left: 22px; color: #c3ccd4; display: grid; gap: 4px; }
+.bar { display: flex; align-items: end; gap: 14px; height: 92px; padding: 0 18px 10px; border: 1px solid #1b2127; border-radius: 10px; background: #0d1216; }
+.bar i { width: 34px; height: 34px; border-radius: 7px; background: #1b2127; }
+.bar .mine { position: relative; width: 40px; height: 40px; background: none; }
+.bar .mine svg { width: 40px; height: 40px; }
+.bar .mine::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -7px; height: 3px; border-radius: 2px; background: #16d98a; }
+.bar span { align-self: center; padding: 7px 14px; border-radius: 6px; background: #f2f5f7; color: #000; font-size: 14px; font-weight: 600; }

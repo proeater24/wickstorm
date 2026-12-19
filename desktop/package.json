@@ -1,0 +1,115 @@
+{
+  "name": "wickstorm",
+  "productName": "Wickstorm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A trading simulator with play money",
+  "author": "Wickstorm",
+  "homepage": "https://wickstorm.vercel.app",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --publish never",
+    "smoke": "node smoke.mjs"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11",
+    "semver": "^7.8.6"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.wickstorm.desktop",
+    "productName": "Wickstorm",
+    "copyright": "Wickstorm",
+    "files": [
+      "main.js",
+      "icon.png",
+      "pages/**/*"
+    ],
+    "publish": null,
+    "electronLanguages": [
+      "en-US",
+      "en-GB"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Wickstorm-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "license": "pages/terms.txt",
+      "include": "build/installer.nsh",
+      "installerSidebar": "build/sidebar.bmp",
+      "uninstallerSidebar": "build/sidebar.bmp",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Wickstorm",
+      "uninstallDisplayName": "Wickstorm",
+      "runAfterFinish": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "category": "public.app-category.education",
+      "artifactName": "Wickstorm-Mac-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Wickstorm"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "Education",
+      "synopsis": "A trading simulator with play money",
+      "artifactName": "Wickstorm-Linux.${ext}"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    }
+  },
+  "overrides": {
+    "electron-updater": {
+      "semver": "$semver"
+    }
+  }
+}
