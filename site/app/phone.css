@@ -1,7 +1,9 @@
 /* Safari can reserve the status bar itself. Only inset content by the exposed area. */
-:root { --phone-top:env(safe-area-inset-top,0px); --phone-bottom:env(safe-area-inset-bottom,0px) }
-html.sideways[data-turn="-90"] { --phone-top:env(safe-area-inset-left,0px); --phone-bottom:env(safe-area-inset-right,0px) }
-html.sideways[data-turn="90"] { --phone-top:env(safe-area-inset-right,0px); --phone-bottom:env(safe-area-inset-left,0px) }
+:root { --top-inset:env(safe-area-inset-top,0px); --phone-bottom:env(safe-area-inset-bottom,0px) }
+html.sideways[data-turn="-90"] { --top-inset:env(safe-area-inset-left,0px); --phone-bottom:env(safe-area-inset-right,0px) }
+html.sideways[data-turn="90"] { --top-inset:env(safe-area-inset-right,0px); --phone-bottom:env(safe-area-inset-left,0px) }
+:root { --phone-top:var(--top-inset) }
+html.iphone { --phone-top:calc(var(--top-inset) + 10px) }
 #expand-chart {display:none}
 @media (max-width:780px), (max-height:480px) {
   body[data-page] { padding-top:var(--phone-top);background:#000 }
