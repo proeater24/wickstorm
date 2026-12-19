@@ -113,6 +113,16 @@ const picker=document.getElementById('picker');
     const canvas = $('strip');
     const world = new Market.World();
     const coin = world.byId.SOL;
+    coin.startFlow(Math.floor(Date.now()/250)/4);
+    async function refresh(){
+      if(document.hidden || scrollY>=900)return;
+      try{
+        const r=await fetch('/api/flow',{signal:AbortSignal.timeout(4000)});
+        if(r.ok)world.syncPlayers((await r.json()).rows);
+      }catch{ /* Keep the simulated bot market visible offline. */ }
+    }
+    refresh();
+    setInterval(refresh,6000);
     const draw = () => {
       const w = canvas.clientWidth, h = canvas.clientHeight, sharp = Math.min(devicePixelRatio, 2);
       if (w < 100) return; // not laid out yet, the observer below draws it later

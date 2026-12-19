@@ -123,6 +123,7 @@
   }
   $('keep-copy').onclick = () => backup(current,read(prefix()+'paper-view'));
   $('conflict').onclose = () => { localStorage.removeItem(prefix()+'pending'); location.reload(); };
+  let imported;
   function flush() {
     if (sending) return sending;
     if (!pending || paused) return Promise.resolve(!paused);
@@ -131,8 +132,9 @@
         const game = pending;
         try {
           status('Saving…',true);
-          const result = await api('save',{id:user.id,revision:user.revision,game});
+          const result = await api('save',{id:user.id,revision:user.revision,game,importing:game===imported});
           user.revision = result.revision;
+          if(result.fills)window.Wick.onFill?.();
           if (pending===game) {
             pending = null;
             localStorage.removeItem(prefix()+'pending');
@@ -148,10 +150,11 @@
     })().finally(() => { sending=null; });
     return sending;
   }
-  function save(game) {
+  function save(game,importing=false) {
     if (!active || paused) return;
     current = game;
     pending = structuredClone(game);
+    if(importing)imported=pending;
     try { localStorage.setItem(prefix()+'pending',JSON.stringify({revision:user.revision,game})); }
     catch { status('Device storage is full. Saving online…',true); }
     flush();
@@ -181,7 +184,7 @@
       show('gate',true);show('loading',true);show('retry-access',true);
       text('loading','Could not load the chart. Check your connection and retry.');
     };
-    script.src='/app/app.js?v=flow';document.head.append(script);
+    script.src='/app/app.js?v=depth';document.head.append(script);
   }
   function enter() {
     if (!user.id) {

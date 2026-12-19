@@ -1,3 +1,4 @@
+const {initFlow,flowDelta}=require('./flow');
 const { randomBytes, createHash, timingSafeEqual, scrypt } = require('node:crypto');
 const derive = require('node:util').promisify(scrypt);
 require('../app/market.js');
@@ -14,6 +15,7 @@ async function initialize(sql) {
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), username text UNIQUE NOT NULL,
     salt text NOT NULL, verifier text NOT NULL, recovery text NOT NULL,
     game jsonb, revision integer NOT NULL DEFAULT 0)`;
+  await initFlow(sql);
   await sql`CREATE TABLE IF NOT EXISTS sessions (
     token text PRIMARY KEY, player uuid REFERENCES players ON DELETE CASCADE,
     expires timestamptz NOT NULL DEFAULT now() + interval '30 days')`;
@@ -88,8 +90,21 @@ module.exports = function accounts(sql) {
       if (!player || b.id !== player.id) return fail(401,'Your session changed. Sign in again.');
       if (b.action === 'save') {
         if (!Number.isSafeInteger(b.revision) || !valid(b.game)) return fail(400,'Cannot sync this game. Save a backup file.');
-        const [result] = await sql`UPDATE players SET game=${JSON.stringify(b.game)}::jsonb, revision=revision+1
-          WHERE id=${player.id} AND revision=${b.revision} RETURNING revision`;
+        const net=b.importing?{}:flowDelta(player.game,b.game,Date.now()/1000);
+        const [result] = await sql`WITH saved AS (
+          UPDATE players SET game=${JSON.stringify(b.game)}::jsonb, revision=revision+1
+          WHERE id=${player.id} AND revision=${b.revision} RETURNING id,revision
+        ), writes AS (
+          INSERT INTO paper_flow AS f(tick,symbol,actor,amount)
+          SELECT floor(extract(epoch FROM now())),key,id,value::integer
+          FROM saved CROSS JOIN jsonb_each_text(${JSON.stringify(net)}::jsonb)
+          ON CONFLICT(tick,symbol,actor) DO UPDATE
+          SET amount=greatest(-20000,least(20000,f.amount+excluded.amount))
+          RETURNING symbol
+        ), expired AS (
+          DELETE FROM paper_flow WHERE tick<extract(epoch FROM now())-600
+        )
+        SELECT revision, (SELECT count(*)::int FROM writes) AS fills FROM saved`;
         return result ? res.json(result) : fail(409,'A newer save exists on another device.');
       }
       if (b.action === 'delete') {

@@ -393,3 +393,29 @@ test('bot positions replay consistently, including fills across session boundari
   assert.ok(after.asks[0].dollars<base.asks[0].dollars);
   assert.deepEqual(after.bids,base.bids);
 });
+
+test('live bot fills move quotes and replay across devices, player flow offsets and decays',()=>{
+  const w=new World(), a=w.byId.BTC, b=new World().byId.BTC;
+  a.startFlow(NOW-150);
+  for(let t=NOW-150;t<=NOW;t+=TICK)a.moveTo(t);
+  b.startFlow(NOW);b.moveTo(NOW);
+  assert.deepEqual(a.crowd(),b.crowd());
+  assert.equal(a.price,b.price);
+  assert.ok(a.crowd().tape.length>0);
+  assert.notEqual(a.price,a.anchor*Math.exp(a.logAt(NOW)));
+  const botPrice=a.price;
+  w.syncPlayers([['BTC',NOW,500]]);
+  assert.ok(a.priceAt(NOW)>botPrice);
+  const small=a.priceAt(NOW);
+  w.syncPlayers([['BTC',NOW,3000]]);
+  assert.ok(a.priceAt(NOW)>small);
+  assert.equal(a.priceAt(NOW-1),b.priceAt(NOW-1));
+  assert.equal(a.priceAt(NOW+90),b.priceAt(NOW+90));
+  w.syncPlayers([['BTC',NOW,-3000]]);
+  assert.ok(a.priceAt(NOW)<botPrice);
+  a.moveTo(NOW);
+  assert.equal(a.candles(60,2).at(-1).c,a.price);
+  assert.ok(a.ask>a.price && a.bid<a.price);
+  w.syncPlayers([]);
+  assert.equal(a.priceAt(NOW),botPrice);
+});

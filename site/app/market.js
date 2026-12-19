@@ -1,5 +1,4 @@
-// The simulated market. Nothing here comes from the real world, and nothing is random: every price is worked out from the
-// time alone, so everyone who opens the app sees the same market without a server.
+// Liquidity providers quote a common reference path. Live bot and player fills move the traded midpoint.
 // Plain script, no modules, so index.html also works when opened straight from a folder.
 (() => {
   'use strict';
@@ -215,11 +214,68 @@
       return this.far * Math.tanh(this.path(t) / this.far);
     }
 
+    // Each fill consumes liquidity. The same signed size has opposite effects
+    // on the two sides. The book refills over 90 seconds and one burst is bounded.
+    pressure(t,orders){
+      let net=0;
+      for(let i=orders.length-1;i>=0;i--){
+        const f=orders[i],age=t-f.t;
+        if(age>=90)break;
+        if(age<0)continue;
+        net+=(f.buying?1:-1)*Math.sqrt(f.dollars/this.ticket)*(1-age/90)**3;
+      }
+      return net;
+    }
+
+    impactAt(t){
+      const bots=this.flow?this.pressure(t,this.flow.tape):0;
+      const players=this.players?this.pressure(t,this.players):0;
+      return .018*Math.tanh((bots+players)*Math.min(.00065,this.vol*.025)/.018);
+    }
+
     priceAt(t) {
-      return this.anchor * Math.exp(this.logAt(t));
+      return this.anchor * Math.exp(this.logAt(t)+this.impactAt(t));
+    }
+
+    // Resume only the bots with decisions due. Older bars use the reference
+    // path, so opening a daily chart doesn't replay years of order books.
+    startFlow(t){
+      const start=t-360;
+      this.flow={states:[],tape:[],time:start,next:start};
+      for(const bot of this.bots){
+        const cycle=Math.floor((start-bot.offset)/(bot.pace*bot.span));
+        this.flow.states.push({bot,cycle,next:start});
+      }
+      this.advanceFlow(t);
+    }
+
+    advanceFlow(t){
+      const f=this.flow;
+      if(!f || t<f.time || t-f.time>360)return this.startFlow(t);
+      f.time=t;
+      if(t<f.next)return;
+      f.next=Infinity;
+      const length=f.tape.length;
+      for(const state of f.states){
+        if(state.next<=t){
+          const {bot}=state;
+          do{
+            const result=this.session(bot,state.cycle,t,state);
+            for(const fill of result.fills)if(fill.t>t-360)f.tape.push(fill);
+            if(state.j===bot.span){
+              state.cycle++;state.j=0;
+              state.next=bot.offset+state.cycle*bot.pace*bot.span;
+            }
+          }while(state.next<=t);
+        }
+        f.next=Math.min(f.next,state.next);
+      }
+      if(length!==f.tape.length)f.tape.sort((a,b)=>a.t-b.t||a.id-b.id);
+      while(f.tape.length && f.tape[0].t<=t-360)f.tape.shift();
     }
 
     moveTo(t) {
+      if(this.flow && t>=this.flow.time)this.advanceFlow(t);
       this.now = t;
       this.price = this.priceAt(t);
     }
@@ -234,7 +290,10 @@
 
     // What you would really get: bigger orders push the price against you (slippage).
     fillPrice(buying, dollars) {
-      return this.execution(this.price,buying,dollars);
+      // Charge half the expected book displacement in the average execution.
+      // Buying and immediately unwinding against one's own print has a cost.
+      const half=this.flow?.tape ? Math.min(.00065,this.vol*.025)*.5*Math.sqrt(Math.min(20000,dollars)/this.ticket) : 0;
+      return this.execution(this.price*Math.exp(buying?half:-half),buying,dollars);
     }
 
     execution(mid,buying,dollars) {
@@ -286,18 +345,20 @@
 
     // Staggered sessions bound the replay cost. Each starts flat and exits on its
     // final decision, so opening the app halfway through gives the same inventory.
-    session(bot, cycle) {
+    session(bot, cycle, until=this.now, state={}) {
       const key=1000+bot.i, start=cycle*bot.span;
       const draw=(n,k)=>dice(this.nr,key,n,k);
       const capital=this.ticket*bot.size*(.5+draw(start,21));
       const risk=this.vol*Math.sqrt(bot.pace/60)*(.7+bot.nerve);
       const style=bot.kind, patient=style==='holder';
       let qty=0, avg=0, cash=capital, pending=0, cooldown=0;
+      if(state.j)({qty,avg,cash,pending,cooldown}=state);
       const fills=[];
-      for(let j=0;j<bot.span;j++){
+      let j=state.j||0;
+      for(;j<bot.span;j++){
         const n=start+j, last=j===bot.span-1;
         const t=bot.offset+n*bot.pace+Math.floor(draw(n,22)*bot.pace*.85/TICK)*TICK;
-        if(t>this.now)break;
+        if(t>until){state.next=t;break;}
         if(!qty && (last || j<cooldown || draw(n,23)<.22))continue;
         const log=this.logAt(t), mid=this.anchor*Math.exp(log);
         const seen=t-Math.round(bot.delay*Math.min(12,bot.pace/3)/TICK)*TICK;
@@ -348,6 +409,7 @@
         }
         fills.push({t,id:bot.i,name:bot.name,kind:style,buying,price,units,dollars:price*units,qty,cash,reason});
       }
+      Object.assign(state,{qty,avg,cash,pending,cooldown,j});
       return {qty,fills};
     }
 
@@ -359,12 +421,17 @@
         const current=cycle(this.now);
         const group=groups[bot.kind];
         group.count++;
+        if(this.flow && this.flow.time===this.now){
+          if(this.flow.states[bot.i].qty>0)group.holding++;
+          continue;
+        }
         for(let k=cycle(this.now-120);k<=current;k++){
           const result=this.session(bot,k);
           if(k===current && result.qty>0)group.holding++;
           for(const fill of result.fills)if(fill.t>this.now-120)tape.push(fill);
         }
       }
+      if(this.flow && this.flow.time===this.now)tape.push(...this.flow.tape.filter(f=>f.t>this.now-120));
       tape.sort((a,b)=>a.t-b.t || a.id-b.id);
       const recent=tape.filter(x=>x.t>this.now-60);
       return {groups:Object.values(groups),tape,buying:recent.length?recent.filter(x=>x.buying).length/recent.length:.5};
@@ -392,6 +459,16 @@
       this.assets = LIST.map((row, nr) => new Asset(row, nr + 1));
       this.byId = Object.fromEntries(this.assets.map(a => [a.id, a]));
       this.now = OPENED;
+    }
+
+    syncPlayers(rows){
+      const byId=new Map();
+      for(const [id,t,net] of rows){
+        if(!Number.isFinite(t)||!Number.isFinite(net)||!net)continue;
+        if(!byId.has(id))byId.set(id,[]);
+        byId.get(id).push({t,dollars:Math.abs(net),buying:net>0});
+      }
+      for(const a of this.assets)a.players=(byId.get(a.id)||[]).sort((a,b)=>a.t-b.t);
     }
 
     get bots() {

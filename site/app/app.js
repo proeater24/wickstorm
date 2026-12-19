@@ -77,7 +77,7 @@
     toastTimer = setTimeout(() => $('toast').classList.remove('show'), 5000);
   }
 
-  // ---- Saving: only your account. The market is worked out from the time. ----
+  // ---- Account state and the shared market ----
 
   if (!window.Wick) return;
   const store = Wick.storage;
@@ -86,6 +86,34 @@
   let acc;
   let running = false;
   const asset = id => world.byId[id];
+  let flowStamp=0, refreshing=false, dirty=false;
+  async function refreshFlow(fresh=false){
+    if(refreshing){dirty ||= fresh;return;}
+    refreshing=true;
+    try{
+      const url='/api/flow'+(fresh?'?after='+Date.now():'');
+      const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(3500)});
+      if(!r.ok)return;
+      const data=await r.json();
+      if(Array.isArray(data.rows)&&data.time>flowStamp){
+        world.syncPlayers(data.rows);
+        flowStamp=data.time;
+      }
+    }catch{ /* Keep the local market running during a network interruption. */ }
+    finally{
+      refreshing=false;
+      if(dirty){dirty=false;refreshFlow(true);}
+    }
+  }
+  function activate(a,t=world.now){
+    if(!a.flow){a.startFlow(t);a.moveTo(t);}
+  }
+  function warmMarkets(){
+    const next=world.assets.find(a=>!a.flow);
+    if(!next||!running)return;
+    activate(next);
+    setTimeout(warmMarkets,30);
+  }
   const known = id => asset(id)?.id === id;
   const priceOf = id => A.exitPrice(acc.positions[id], asset(id)); // what your open trade brings if you close it now
 
@@ -713,7 +741,13 @@
     $('tape').replaceChildren(...c.tape.slice(big() === 'desk' ? -20 : -8).reverse().map(t => el('li', {},
       el('span', {}, t.name, ' ', el('small', {}, t.reason)),
       el('span', { class: t.buying ? 'up' : 'down' }, `${t.buying ? 'Buy' : 'Sell'} ${money(t.dollars, 0)} @ ${at(a,t.price)}`))));
-    const book = a.book(big() === 'desk' ? 10 : 4,c.tape);
+    const players=(a.players||[]).filter(f=>f.t<=a.now && f.t>a.now-90);
+    const book = a.book(big() === 'desk' ? 10 : 4,c.tape.concat(players));
+    const impact=a.impactAt(a.now);
+    put($('impact'), 'Price impact '+(impact>=0?'+':'')+((Math.exp(impact)-1)*100).toFixed(3)+'%');
+    const recent=players.filter(f=>f.t>a.now-60);
+    const value=recent.reduce((v,f)=>v+(f.buying?1:-1)*f.dollars,0);
+    put($('player-flow'),nowSec()*1000-flowStamp>16000?'Player flow offline':'Players · 1m net '+(value===0?'—':signed(value)));
     const most = Math.max(...[...book.asks, ...book.bids].map(l => l.dollars));
     const level = cls => l => el('div', { class: cls, style: `--w: ${(l.dollars / most * 100).toFixed(0)}%` }, el('span', {}, at(a, l.price)), el('span', {}, money(l.dollars, 0)));
     $('book').replaceChildren(...book.asks.reverse().map(level('down')), el('p', {}, `Spread ${at(a, a.ask - a.bid)}`), ...book.bids.map(level('up')));
@@ -889,7 +923,7 @@
     if ($('file-dialog').returnValue !== 'use' || !waiting) return;
     running = false; // so leaving the page doesn't save the old account over the new one
     store.setItem('paper-account-before', JSON.stringify(acc));
-    Wick.save(waiting.account);
+    Wick.save(waiting.account,true);
     if (!await Wick.flush()) { toast('Import paused. Keep the backup and reload when connected.'); return; }
     if (A.validView(waiting.view)) store.setItem('paper-view', JSON.stringify(waiting.view));
     location.reload();
@@ -984,6 +1018,7 @@
   });
 
   function choose(id) {
+    activate(asset(id));
     view.sym = id;
     adding = false;
     if (big() === 'desk') goBig('');
@@ -1283,7 +1318,7 @@
   async function start() {
     store.setItem('paper-owner', me);
     const saved = Wick.game;
-    await setClock();
+    await Promise.all([setClock(),refreshFlow()]);
     acc = saved?.v === 1 ? saved : A.create(nowSec());
     world.moveTo(acc.market === 2 && Number.isFinite(acc.seen) ? acc.seen : nowSec());
     if (saved && acc.market !== 2) { // the market was rebuilt: your trades move along with what they had won or lost
@@ -1299,6 +1334,8 @@
     }
     const upgraded = acc.market !== 2;
     acc.market = 2;
+    const instant=Math.floor(nowSec()/TICK)*TICK;
+    for(const a of world.assets)if(a.id===view.sym || acc.positions[a.id] || acc.orders.some(o=>o.sym===a.id))activate(a,instant);
     const events = advance();
     buildRows();
     listen();
@@ -1320,6 +1357,10 @@
       $('welcome-bots').textContent = world.bots.toLocaleString('en-US');
       $('welcome').showModal();
     }
+    setTimeout(warmMarkets,50);
+    Wick.onFill=()=>refreshFlow(true);
+    setInterval(()=>{if(!document.hidden && !Wick.paused)refreshFlow();},4500);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshFlow();});
     setInterval(beat, TICK * 1000);
     requestAnimationFrame(glide);
   }

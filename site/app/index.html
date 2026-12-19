@@ -16,9 +16,9 @@
 <link rel="preload" href="/app/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app/style.css?v=intervals">
 <script defer src="/app/lightweight-charts.js"></script>
-<script defer src="/app/market.js?v=flow"></script>
+<script defer src="/app/market.js?v=depth"></script>
 <script defer src="/app/account.js"></script>
-<script defer src="/app/login.js?v=flow"></script>
+<script defer src="/app/login.js?v=depth"></script>
 <link rel="stylesheet" href="/app/login.css?v=touch2">
 <link rel="stylesheet" href="/app/studio.css?v=touch2"><script defer src="/app/studio.js?v=desk"></script>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -259,7 +259,8 @@
 
     <div role="tabpanel" id="crowd" aria-labelledby="tab-crowd" class="crowd">
       <div>
-        <h3>What the bots are doing</h3>
+        <h3>Market pressure</h3>
+        <p id="impact"></p><p class="hint" id="player-flow"></p>
         <p class="mood" id="mood"></p>
         <div class="balance" id="balance" aria-hidden="true"><span></span></div>
         <ul class="groups" id="crowd-groups"></ul>
@@ -294,7 +295,7 @@
     </div>
 
     <div role="tabpanel" id="learn" aria-labelledby="tab-learn" class="learn" hidden><button class="launch" id="drills">Practice room · Drills & journal →</button>
-      <details open><summary>What this is</summary><p>A simulated market, the same one for everybody who opens the app. Names and starting prices are real. Everything else is made up, including the years of history on the charts. Bots track simulated holdings and react to past prices. Their trades change displayed order book depth. The underlying price path is simulated independently. Prices here move far more than real ones, so wins and losses are much bigger and faster than in real trading. Outside a breakout nobody can tell which way the next move goes.</p></details>
+      <details open><summary>What this is</summary><p>A simulated market, the same one for everybody who opens the app. Names and starting prices are real. Everything else is made up, including the years of history on the charts. Simulated liquidity providers set reference quotes. Bot trades and synced player fills move the live price and consume liquidity. Player volume is grouped by second and shared without usernames. Impact fades over 90 seconds as the book refills. Older charts use reference prices. Prices here move far more than real ones, so wins and losses are much bigger and faster than in real trading. Outside a breakout nobody can tell which way the next move goes.</p></details>
       <details><summary>Breakouts</summary><p>Every few minutes a market makes a strong run up or down that builds for 3 to 8 minutes. Moving now lists the biggest ones. Buy a run up or short a run down early, and get out when it slows. Some stop or turn right after you get in, so set a stop loss. Real markets also have runs, but there they're much rarer, smaller and harder to catch than here.</p></details>
       <details><summary>Stop loss</summary><p>A price where your trade closes by itself to limit the damage. Decide it before you buy, when you're calm. If the price jumps past it, you can still lose a bit more than planned.</p></details>
       <details><summary>How much to put in</summary><p>Think about what you'd lose if the stop hits, not what you might win. Many experienced traders risk 1% of their account or less on one trade. Open "Stop loss / Take profit" in the order form to see that number first.</p></details>
