@@ -1,7 +1,7 @@
 {
   "name": "wickstorm",
   "productName": "Wickstorm",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A trading simulator with play money",
   "author": "Wickstorm",

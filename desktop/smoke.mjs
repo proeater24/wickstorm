@@ -53,7 +53,14 @@ try {
     } else await send('Fetch.failRequest', { requestId, errorReason: 'Failed' });
   };
   await send('Fetch.enable', { patterns: [{ urlPattern: 'https://wickstorm.vercel.app/*' }] });
-  await send('Runtime.evaluate', { expression: "document.querySelector('a.go').click()" });
+  for (let i = 0; i < 100; i++) {
+    const ready = await send('Runtime.evaluate', { expression: "document.readyState === 'complete' && !!document.querySelector('a.go')" });
+    if (ready.result.value) break;
+    if (i === 99) throw new Error('First screen did not finish loading');
+    await sleep(200);
+  }
+  const clicked = await send('Runtime.evaluate', { userGesture: true, expression: "document.querySelector('a.go').click()" });
+  if (clicked.exceptionDetails) throw new Error(clicked.exceptionDetails.exception?.description || 'Could not click start');
   const next = await until(url => url === 'https://wickstorm.vercel.app/app/');
   for (let i = 0; i < 40; i++) {
     const { result } = await send('Runtime.evaluate', { expression: "document.querySelectorAll('.row').length > 5 && typeof require === 'undefined'" });
