@@ -13,7 +13,7 @@ Nothing in Wickstorm tells you what to do with real money. Prices here move far 
 
 Your account
 ------------
-Your play-money account is saved on your own device, not on a server. If you clear your browser's data, lose the device or delete the app's data, the account is gone and nobody can bring it back. You can save it to a file under Score.
+Create a free account to trade. Your username and play-money game are saved online so you can sign in on another device. Keep your password and recovery code private. If you lose both, we cannot restore access. Save a backup file under Score. See Privacy for what we store and how to delete it.
 
 Using it fairly
 ---------------

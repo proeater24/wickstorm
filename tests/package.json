@@ -1,0 +1,1 @@
+{"name":"wickstorm-account-tests","private":true,"scripts":{"test":"node --test accounts.cjs"},"dependencies":{"@electric-sql/pglite":"0.6.3"}}

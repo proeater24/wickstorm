@@ -18,9 +18,59 @@
 <script defer src="/app/lightweight-charts.js"></script>
 <script defer src="/app/market.js"></script>
 <script defer src="/app/account.js"></script>
-<script defer src="/app/app.js"></script>
+<script defer src="/app/login.js"></script>
+<link rel="stylesheet" href="/app/login.css">
 </head>
-<body data-page="trade">
+<body class="locked" data-page="trade">
+<section id="gate" aria-label="Wickstorm account">
+  <div class="entry">
+    <div class="brand"><img src="/app/icon-192.png" width="36" height="36" alt=""> Wickstorm</div>
+    <p id="loading" role="status">Checking your account…</p>
+    <form id="access" hidden>
+      <h1 id="access-title">Create your account</h1>
+      <p id="intro">Trade with play money. Keep your progress across devices for free.</p>
+      <label>Username<input id="handle" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" placeholder="3–24 letters, numbers or _"></label>
+      <label id="code-label" hidden>Recovery code<input id="restore-code" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <label><span id="pass-label">Password</span><span class="pass-field"><input id="secret" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required placeholder="At least 12 characters"><button type="button" id="reveal">Show</button></span></label>
+      <div id="legacy" hidden><label><input type="checkbox" id="bring" checked> Bring my existing game into this account</label><p id="summary"></p><button type="button" id="backup-old">Download a backup</button></div>
+      <p id="access-error" role="alert"></p>
+      <button type="submit" class="go" id="submit-access">Create free account</button>
+      <button type="button" id="forgot" hidden>Forgot password?</button>
+      <p id="switch-line"><span id="switch-text">Already have an account?</span> <button type="button" id="switch-mode">Sign in</button></p>
+      <p class="fine">Your trading game is saved online. By continuing, you agree to our <a href="/terms/" target="_blank" rel="noopener">Terms</a>. Read our <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+    </form>
+    <section id="key-card" hidden>
+      <h1>Save your recovery code</h1>
+      <p>Keep this code somewhere private with your username, <b id="new-name"></b>. You’ll need both to reset your password. We don’t collect email addresses.</p>
+      <code id="new-code"></code>
+      <button class="quiet" id="copy-code">Copy code</button>
+      <button class="go" id="enter">Open Wickstorm</button>
+    </section>
+    <button id="retry-access" class="quiet" hidden>Try again</button>
+  </div>
+</section>
+<dialog id="profile">
+  <form id="manage">
+    <h3 id="profile-name">My account</h3>
+    <p id="sync-info" role="status"></p>
+    <button type="button" class="quiet" id="sync-now">Save now</button>
+    <button type="button" class="quiet" id="signout">Sign out</button>
+    <details><summary>Delete account</summary>
+      <p>Deletes your login and cloud game on every device. Save a file under Score first if you want a copy.</p>
+      <input id="confirm-password" type="password" autocomplete="current-password" placeholder="Current password" aria-label="Current password">
+      <button type="submit" class="quiet down">Permanently delete account</button>
+    </details>
+    <p id="manage-error" role="alert"></p>
+    <button type="button" class="go" id="profile-close">Back to trading</button>
+  </form>
+</dialog>
+<dialog id="conflict"><form method="dialog">
+  <h3>Trading paused</h3><p id="pause-reason"></p>
+  <p>Save a file to keep the trades in this window before reloading your account.</p>
+  <button type="button" class="quiet" id="keep-copy">Save a file</button>
+  <button class="go">Reload account</button>
+</form></dialog>
+
 <header class="top">
   <button type="button" class="quiet" id="open-markets">Markets</button>
   <h1>Wickstorm</h1>
@@ -32,6 +82,7 @@
     <option value="EUR">€ EUR</option>
   </select>
   <p class="worth"><span class="worth-name">Your money</span> <span id="top-equity"></span> <span id="top-gain"></span></p>
+  <button type="button" class="quiet" id="identity" aria-label="My account"><span id="who"></span></button>
 </header>
 
 <main>
@@ -224,8 +275,8 @@
       <div>
         <p class="verdict" id="verdict"></p>
         <dl class="sums" id="score-list"></dl>
-        <h3 class="gap">Move your account</h3>
-        <p class="hint">Save it to a file, then open that file in Wickstorm on your other device or in the desktop app. The file only holds your play-money account.</p>
+        <h3 class="gap">Back up your game</h3>
+        <p class="hint">Your game syncs when you trade. A backup file holds your play money and settings. Opening one replaces your synced game.</p>
         <div class="pair">
           <button type="button" class="quiet" id="save-file">Save to a file</button>
           <button type="button" class="quiet" data-open-file>Open a file</button>

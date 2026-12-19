@@ -46,6 +46,12 @@ try {
     if (msg.method !== 'Fetch.requestPaused') return;
     const { requestId, request } = msg.params;
     const route = new URL(request.url).pathname;
+    if (route === '/api/player') {
+      // No real account or network in this isolated renderer test.
+      const payload = { id:'smoke', username:'test', game:null, revision:1 };
+      await send('Fetch.fulfillRequest', { requestId, responseCode:200, responseHeaders:[{name:'Content-Type',value:'application/json'}], body:Buffer.from(JSON.stringify(payload)).toString('base64') });
+      return;
+    }
     const file = route === '/app/' ? 'index.html' : route.slice(5);
     if (route.startsWith('/app/') && /^[a-z0-9-]+[.][a-z0-9]+$/i.test(file) && types[file.split('.')[1]]) {
       const body = readFileSync(new URL('../site/app/' + file, import.meta.url)).toString('base64');

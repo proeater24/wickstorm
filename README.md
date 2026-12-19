@@ -2,13 +2,13 @@
 
 A trading simulator with play money. The prices are made up and everyone sees the same ones. It runs at https://wickstorm.vercel.app.
 
-- `site/` is the website: the download page, the trading app in `site/app/`, and two small functions in `site/api/`. There is no build step.
+- `site/` is the website: the download page, the trading app in `site/app/`, and server functions in `site/api/`. There is no build step.
 - `desktop/` is the desktop app for Windows, Mac and Linux: an Electron window around the trading app.
 - `app.test.js` tests the market, the accounts and the download list. Run it with `node --test`.
 
 ## Run it
 
-Serve `site/` with any web server and open `/app/`. For the desktop app, run `npm ci` and `npm start` in `desktop/`.
+Deploy `site/` with Vercel and set DATABASE_URL to a Neon Postgres connection string in the server environment. Use a separate development database for testing. The sign-in API requires HTTPS and the same origin. Run `npm ci` and `npm test` in `tests/` for the offline account tests. For the desktop app, run `npm ci` and `npm start` in `desktop/`.
 
 ## Release a new version
 

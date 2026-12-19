@@ -8,7 +8,7 @@
   const all = selector => [...document.querySelectorAll(selector)];
   // Everyone's market runs on the clock of the website, because a phone or PC can be minutes off.
   const SITE = 'https://wickstorm.vercel.app';
-  const OLD_SITE = 'https://trade-the-bots.vercel.app';
+
   let ahead = 0;
   const nowSec = () => Date.now() / 1000 + ahead;
   async function setClock() {
@@ -79,16 +79,8 @@
 
   // ---- Saving: only your account. The market is worked out from the time. ----
 
-  // Some browsers block saving. The app then still runs, but forgets everything when it closes.
-  const store = (() => {
-    try {
-      localStorage.getItem('paper-account');
-      return localStorage;
-    } catch {
-      const kept = new Map();
-      return { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
-    }
-  })();
+  if (!window.Wick) return;
+  const store = Wick.storage;
   const me = Math.random().toString(36).slice(2);
   const world = new World();
   let acc;
@@ -111,39 +103,12 @@
     if (!running) return;
     acc.seen = world.now;
     try {
-      store.setItem('paper-account', JSON.stringify(acc));
+      Wick.track(acc);
     } catch {
       toast("Your browser isn't letting the app save. Your account will be lost when you close it.");
     }
   }
   // ---- What you're looking at ----
-
-  // The app used to run from a file on the PC, and later from another link. Both send you to the new link and take your account along once.
-  // Not when it's on a home screen: there the old link would open the new one with a browser bar around it.
-  const outdated = location.protocol === 'file:' || (location.origin === OLD_SITE && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches);
-  function moveToSite() {
-    const account = read('paper-account');
-    if (account && !A.valid(account, known)) return false; // better to stay here than to lose it on the way
-    const luggage = account && !store.getItem('paper-moved') ? `#move=${encodeURIComponent(JSON.stringify({ account, view: read('paper-view') }))}` : '';
-    store.setItem('paper-moved', 'yes');
-    location.replace(`${SITE}/app/${luggage}`); // what comes after # stays in your browser, the website never receives it
-    return true;
-  }
-  function unpack() {
-    if (!location.hash.startsWith('#move=')) return;
-    const text = location.hash.slice(6);
-    history.replaceState(null, '', location.pathname);
-    try {
-      const { account, view: look } = JSON.parse(decodeURIComponent(text));
-      if (!A.valid(account, known)) return;
-      const here = store.getItem('paper-account');
-      if (read('paper-account')?.log?.length && !confirm('Use the account you had before? It replaces the one you have here now.')) return;
-      if (here) store.setItem('paper-account-before', here);
-      store.setItem('paper-account', JSON.stringify(account));
-      if (A.validView(look)) store.setItem('paper-view', JSON.stringify(look));
-    } catch { /* a broken link changes nothing */ }
-  }
-  unpack();
 
   const kept = read('paper-view');
   if (kept && !kept.money && kept.size === 15) kept.size = 60; // 15 seconds was the old start, not a choice
@@ -802,7 +767,7 @@
     readout();
   }
 
-  // ---- Moving an account by file: nothing is sent anywhere ----
+  // ---- Backup files ----
 
   function saveFile() {
     saveAccount();
@@ -828,21 +793,22 @@
     const open = Object.keys(account.positions).length;
     const when = new Date(saved);
     put($('file-what'), `${isNaN(when) ? 'This account' : `Saved ${clock(when / 1000)}. It`} has ${money(A.power(account))} free to trade, ${open} open ${open === 1 ? 'trade' : 'trades'} and ${account.log.length} ${account.log.length === 1 ? 'line' : 'lines'} of history.`);
-    put($('file-warning'), acc.log.length ? 'It replaces the account you have here now. To keep that one too, cancel and save it to a file first.' : 'It replaces the new, empty account here.');
+    put($('file-warning'), acc.log.length ? 'It replaces your synced game on every device. To keep that one too, cancel and save it to a file first.' : 'It replaces the new, empty account here.');
     $('file-dialog').returnValue = '';
     $('file-dialog').showModal();
   }
-  function useFile() {
+  async function useFile() {
     if ($('file-dialog').returnValue !== 'use' || !waiting) return;
     running = false; // so leaving the page doesn't save the old account over the new one
     store.setItem('paper-account-before', JSON.stringify(acc));
-    store.setItem('paper-account', JSON.stringify(waiting.account));
+    Wick.save(waiting.account);
+    if (!await Wick.flush()) { toast('Import paused. Keep the backup and reload when connected.'); return; }
     if (A.validView(waiting.view)) store.setItem('paper-view', JSON.stringify(waiting.view));
     location.reload();
   }
 
   // After anything that changes the account.
-  function changed() {
+  function changed(sync=true) {
     A.mark(acc, priceOf, nowSec());
     renderOpen();
     renderHistory();
@@ -853,6 +819,7 @@
     filterRows();
     updateNumbers();
     saveAccount();
+    if (sync && running) Wick.save(acc);
   }
 
   // ---- Actions ----
@@ -1048,7 +1015,7 @@
       renderHead();
       filterRows();
       updateRows();
-      saveAccount();
+      saveAccount(); Wick.save(acc);
     });
     $('find').addEventListener('input', () => { filterRows(); updateRows(); });
     $('find').addEventListener('keydown', e => {
@@ -1103,7 +1070,7 @@
     });
     // Only one tab may run the market.
     addEventListener('storage', e => {
-      if (e.key !== 'paper-owner' || e.newValue === me || !running) return;
+      if (e.key !== Wick.owner || e.newValue === me || !running) return;
       running = false;
       $('elsewhere').showModal();
     });
@@ -1147,7 +1114,7 @@
 
   let beats = 0;
   function beat() {
-    if (!running) return;
+    if (!running || Wick.paused) return;
     const events = advance();
     if (events.length) {
       changed();
@@ -1166,6 +1133,7 @@
       A.mark(acc, priceOf, nowSec());
       if (view.tab === 'score') renderScore();
       saveAccount();
+      if (beats % 1200 === 0) Wick.save(acc);
     }
     // Not while you point at the list, or a market would jump away under your finger.
     if (beats % 20 === 0 && view.order !== 'usual' && !$('rows').matches(':hover, :focus-within')) orderRows();
@@ -1174,11 +1142,10 @@
 
   async function start() {
     store.setItem('paper-owner', me);
-    const saved = read('paper-account');
-    const online = await setClock();
-    if (online && outdated && moveToSite()) return;
+    const saved = Wick.game;
+    await setClock();
     acc = saved?.v === 1 ? saved : A.create(nowSec());
-    world.moveTo(acc.market === 2 ? acc.seen : nowSec());
+    world.moveTo(acc.market === 2 && Number.isFinite(acc.seen) ? acc.seen : nowSec());
     if (saved && acc.market !== 2) { // the market was rebuilt: your trades move along with what they had won or lost
       const prices = read('paper-prices');
       for (const id of new Set([...Object.keys(acc.positions), ...acc.orders.map(o => o.sym)])) {
@@ -1190,6 +1157,7 @@
       }
       try { indexedDB.deleteDatabase('paper-market'); } catch { /* storage is blocked, so there is nothing to clear */ }
     }
+    const upgraded = acc.market !== 2;
     acc.market = 2;
     const events = advance();
     buildRows();
@@ -1200,7 +1168,7 @@
     applyLook();
     renderSide();
     choose(view.sym);
-    changed();
+    changed(!saved || upgraded || events.length > 0 || Wick.pending);
     orderRows();
     updateRows();
     updateMoving();
