@@ -18,12 +18,13 @@
 <script defer src="/app/lightweight-charts.js"></script>
 <script defer src="/app/market.js"></script>
 <script defer src="/app/account.js"></script>
-<script defer src="/app/login.js?v=space"></script>
+<script defer src="/app/login.js?v=desk"></script>
 <link rel="stylesheet" href="/app/login.css?v=touch2">
-<link rel="stylesheet" href="/app/studio.css?v=touch2"><script defer src="/app/studio.js?v=touch2"></script>
+<link rel="stylesheet" href="/app/studio.css?v=touch2"><script defer src="/app/studio.js?v=desk"></script>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="/app/phone.css?v=space2">
 <script src="/app/phone.js?v=touch2"></script>
+<link rel="stylesheet" href="/app/desk.css?v=1">
 </head>
 <body class="locked" data-page="trade">
 <section id="gate" aria-label="Wickstorm account">
@@ -80,7 +81,7 @@
   <h1>Wickstorm</h1>
   <p class="live"><span class="pulse" aria-hidden="true"></span><span id="live">Opening the market</span></p>
   <button type="button" class="quiet" data-big="all" title="Full screen app">Full screen</button>
-  <button id="community" class="launch">Community</button><button class="launch" id="practice">Practice</button><select id="money" aria-label="Currency">
+  <button id="community" class="launch">Feed</button><button class="launch" id="practice">Practice</button><select id="money" aria-label="Currency">
     <option value="GBP">£ GBP</option>
     <option value="USD">$ USD</option>
     <option value="EUR">€ EUR</option>
@@ -158,8 +159,7 @@
 
   <aside class="side">
     <section class="note" aria-label="Account value">
-      <svg id="guilloche" viewBox="0 0 340 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
-      <p class="note-title">Play money</p>
+      <p class="note-title">Paper account</p>
       <p class="note-value" id="equity"></p>
       <p class="note-line" id="gain"></p>
       <p class="note-foot"><span id="free"></span></p>
@@ -171,12 +171,12 @@
       <p class="mine-status" id="mine-status"></p>
       <button type="button" class="go plain" id="close-all">Close trade</button>
       <details class="more">
-        <summary>Stop loss and more</summary>
+        <summary>Position details & exits</summary>
         <dl class="sums">
-          <dt>You put in</dt><dd id="mine-stake"></dd>
-          <dt>You get back now</dt><dd id="mine-worth"></dd>
-          <dt>You got in at</dt><dd id="mine-entry"></dd>
-          <dt>Out of money at</dt><dd id="mine-end"></dd>
+          <dt>Margin</dt><dd id="mine-stake"></dd>
+          <dt>Est. return</dt><dd id="mine-worth"></dd>
+          <dt>Entry price</dt><dd id="mine-entry"></dd>
+          <dt>Liquidation level</dt><dd id="mine-end"></dd>
         </dl>
         <form id="exits" class="pair">
           <label>Stop loss price<input id="exit-stop" inputmode="decimal" placeholder="Off" autocomplete="off"></label>
@@ -196,11 +196,18 @@
         <button type="button" class="quiet" id="sheet-close">Cancel</button>
       </div>
       <div class="segments wide sides" role="group" aria-label="Direction">
-        <button type="button" data-side="buy">Buy, it goes up</button>
-        <button type="button" data-side="short">Short, it goes down</button>
+        <button type="button" data-side="buy">Buy <small id="ask"></small></button>
+        <button type="button" data-side="short">Sell short <small id="bid"></small></button>
       </div>
+      <div class="when">
+          <div class="segments" role="group" aria-label="When to trade">
+            <button type="button" data-when="now">Market</button>
+            <button type="button" data-when="limit">Limit</button>
+          </div>
+          <input id="limit" inputmode="decimal" autocomplete="off" aria-label="Limit price" hidden>
+        </div>
       <div>
-        <label for="amount">Money you put in, in <span class="money-word"></span></label>
+        <label for="amount">Amount · <span id="denom"></span><span id="available"></span></label>
         <input id="amount" class="amount" inputmode="decimal" autocomplete="off" value="500">
         <div class="parts" id="parts" role="group" aria-label="Part of your free money">
           <button type="button" class="quiet" data-part=".1">10%</button>
@@ -210,7 +217,7 @@
         </div>
       </div>
       <div>
-        <p class="label">Leverage: makes wins and losses bigger</p>
+        <p class="label">Leverage</p>
         <div class="segments wide" role="group" aria-label="Leverage">
           <button type="button" data-lev="1">1×</button>
           <button type="button" data-lev="2">2×</button>
@@ -219,26 +226,17 @@
           <button type="button" data-lev="20">20×</button>
         </div>
       </div>
-      <div class="plan">
-        <p id="plan-win"></p>
-        <p id="plan-move"></p>
-        <p id="plan-end"></p>
-      </div>
+
       <details class="more" id="extra">
-        <summary id="extra-name">Stop loss and more</summary>
+        <summary id="extra-name">Stop loss / Take profit</summary>
         <div class="pair">
           <label>Stop loss, % away<input id="stop" inputmode="decimal" placeholder="Off" autocomplete="off"></label>
           <label>Take profit, % away<input id="target" inputmode="decimal" placeholder="Off" autocomplete="off"></label>
         </div>
-        <div id="budget"><span>Size by risk · choose a stop first</span><button type="button" class="quiet" data-budget="0.5">0.5%</button><button type="button" class="quiet" data-budget="1">1%</button><button type="button" class="quiet" data-budget="2">2%</button></div><div class="when">
-          <div class="segments" role="group" aria-label="When to trade">
-            <button type="button" data-when="now">Right now</button>
-            <button type="button" data-when="limit">At a price</button>
-          </div>
-          <input id="limit" inputmode="decimal" autocomplete="off" aria-label="Price to wait for" hidden>
-        </div>
-        <dl class="sums" id="sums"></dl>
+        <div id="budget"><span>Size by risk · choose a stop first</span><button type="button" class="quiet" data-budget="0.5">0.5%</button><button type="button" class="quiet" data-budget="1">1%</button><button type="button" class="quiet" data-budget="2">2%</button></div>
+
       </details>
+      <dl class="sums" id="sums"></dl>
       <div class="send">
         <p class="hint" id="problem" role="status"></p>
         <button class="go" id="go" type="submit"></button>
@@ -299,7 +297,7 @@
       <details open><summary>What this is</summary><p>A simulated market, the same one for everybody who opens the app. Names and starting prices are real. Everything else is made up, including the years of history on the charts. The bots react to the prices but don't set them. Prices here move far more than real ones, so wins and losses are much bigger and faster than in real trading. Outside a breakout nobody can tell which way the next move goes.</p></details>
       <details><summary>Breakouts</summary><p>Every few minutes a market makes a strong run up or down that builds for 3 to 8 minutes. Moving now lists the biggest ones. Buy a run up or short a run down early, and get out when it slows. Some stop or turn right after you get in, so set a stop loss. Real markets also have runs, but there they're much rarer, smaller and harder to catch than here.</p></details>
       <details><summary>Stop loss</summary><p>A price where your trade closes by itself to limit the damage. Decide it before you buy, when you're calm. If the price jumps past it, you can still lose a bit more than planned.</p></details>
-      <details><summary>How much to put in</summary><p>Think about what you'd lose if the stop hits, not what you might win. Many experienced traders risk 1% of their account or less on one trade. Open "Stop loss and more" in the order form to see that number first.</p></details>
+      <details><summary>How much to put in</summary><p>Think about what you'd lose if the stop hits, not what you might win. Many experienced traders risk 1% of their account or less on one trade. Open "Stop loss / Take profit" in the order form to see that number first.</p></details>
       <details><summary>Spread, slippage and fees</summary><p>You buy a little above the price and sell a little below it. That gap is the spread. Big orders push the price against you, which is slippage. Add the fee, and every trade starts slightly in the red. The blue line on the chart has all of that worked in: past it, you really are in profit.</p></details>
       <details><summary>Pounds, dollars and euros</summary><p>Pick your currency at the top. Your account is worth the same whichever you pick, because the app always uses the same exchange rates. Markets under Currencies stay in dollars.</p></details>
       <details><summary>Shorting</summary><p>You sell first and buy back later, so you gain when the price falls. A buy can only fall to zero, but a price can rise without a limit, so a short can run out of money. Here it closes by itself before you lose more than you put in.</p></details>
@@ -314,7 +312,7 @@
 <div class="shade" id="shade"></div>
 <div class="quick" role="group" aria-label="Trade">
   <button type="button" class="go" data-quick="buy" data-side-color="buy">Buy</button>
-  <button type="button" class="go" data-quick="short" data-side-color="short">Short</button>
+  <button type="button" class="go" data-quick="short" data-side-color="short">Sell short</button>
 </div>
 <nav class="pages" aria-label="Pages">
   <button type="button" data-page="trade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-7 4 4 8-9"/></svg>Chart</button>
@@ -327,8 +325,8 @@
   <form method="dialog">
     <h3 id="welcome-title">Welcome to Wickstorm</h3>
     <p>You have <span data-usd="10000"></span> of play money. <span id="welcome-bots"></span> bots trade here day and night.</p>
-    <p>Press Buy if you think the price goes up, or Short if you think it goes down. Once you're in, a blue line on the chart shows the price where you start to profit.</p>
-    <p>Look at Moving now to find a market in the middle of a big run.</p>
+    <p>Press Buy if you think the price goes up, or Sell short if you think it goes down. Once you're in, a blue line on the chart shows the price where you start to profit.</p>
+    <p>Review fees before confirming. Use Sell to reduce a long position or Buy to cover to reduce a short.</p>
     <p>Everyone sees the same prices. They're simulated, so nothing here is real money.</p>
     <button class="go plain">Start trading</button>
     <button type="button" class="quiet bring" data-open-file>I have an account file</button>
@@ -368,5 +366,13 @@
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="review" aria-labelledby="review-title">
+  <div class="flexline"><small>Paper order</small><button type="button" class="quiet" id="edit-order" autofocus>Edit</button></div>
+  <h3 id="review-title"></h3>
+  <div class="parts" id="reduce" hidden><button type="button" class="quiet" data-reduce="0.25">25%</button><button type="button" class="quiet" data-reduce="0.5">50%</button><button type="button" class="quiet" data-reduce="0.75">75%</button><button type="button" class="quiet" data-reduce="1">100%</button></div>
+  <dl class="sums" id="estimate"></dl>
+  <p class="hint" id="disclosure"></p>
+  <button type="button" id="confirm-order" class="go"></button>
+</dialog>
 </body>
 </html>

@@ -1,0 +1,96 @@
+/* Workspace */
+:root{--up:#50d4ac;--down:#fc7886;--soft:#9ba9b8;--press:#11171d;--on:#25303a;--rule:#222b33;--bar:#10161c}
+body{font-variant-numeric:tabular-nums}
+.top,.side,.markets,.desk{background:#090d11}
+.top h1,.price,.note-value,dialog h3{font-stretch:normal;font-weight:600;letter-spacing:-.025em}
+.disc,.disc.big,.mover .disc{border-radius:7px;background:color-mix(in srgb,var(--c) 12%,#10161d);color:color-mix(in srgb,var(--c) 75%,white);box-shadow:none;font-stretch:normal;font-weight:600;font-size:11px}
+.disc.big{font-size:14px}
+.row[aria-current=true]{background:#152028;box-shadow:inset 2px 0 var(--up)}
+#community,#drills{background:var(--press);border-color:var(--rule);color:var(--ink)}
+.star[aria-pressed=true]{color:#dcc385}
+.go,.launch,.quiet,.segments,.studio :is(.chip,.mint,input,textarea){border-radius:7px;font-weight:550}
+.go,.quick .go,.send .go{font-size:16px;font-weight:620}
+.side .note{background:none;border-radius:0;padding:0 0 12px;height:auto;gap:3px;border-bottom:1px solid var(--rule)}
+#guilloche{display:none}
+.note-title,.note-foot,.note-line{font-size:13px;font-weight:450;color:var(--soft);font-stretch:normal}
+.note-value{font-size:26px}
+.note-line{color:var(--ink)}
+.mine{background:#10171d}
+.ticket{gap:10px}
+.ticket .segments button{font-size:14px;font-weight:550;min-width:0;padding-inline:4px}
+.ticket .sides{background:none;gap:8px;padding:0}
+.ticket .sides button{background:var(--press);border:1px solid var(--rule);min-height:58px}
+.ticket .sides small{display:block;font-size:13px;margin-top:2px}
+.ticket [data-side=buy][aria-pressed=true]{color:var(--up);background:#102920;border-color:#327f69}
+.ticket [data-side=short][aria-pressed=true]{color:var(--down);background:#30191f;border-color:#914650}
+#available{float:right}
+.ticket .amount{min-height:44px;font-size:21px;font-weight:550}
+.ticket .when .segments{background:none;padding:0;gap:14px}
+.ticket .when button{border-radius:0;border-bottom:2px solid transparent;background:none;padding:0 2px}
+.ticket .when button[aria-pressed=true]{color:var(--ink);border-color:var(--up)}
+.ticket input{background:#10161c;border-radius:6px}
+#limit{font-size:16px;padding:6px}
+#extra summary{font-weight:500;font-size:14px}
+#budget{background:var(--press)}
+.sums{font-size:13px;gap:6px;padding-top:10px;border-top:1px solid var(--rule)}
+#review{background:#0d1319;max-height:90dvh;overflow:auto;padding:20px}
+#review small{color:var(--soft)}
+#review h3{margin:10px 0 16px}
+#estimate{gap:10px;font-size:14px;margin:14px 0}
+#reduce [aria-pressed=true]{color:var(--up);border-color:currentColor}
+#go{width:100%}
+#problem:empty{display:none}
+/* Feed */
+dialog.studio{border-radius:12px;background:#0c1116}
+dialog.studio>.flexline:first-child{background:none;font-size:18px}
+.studio>.flexline{padding:10px 18px}
+.studio>.flexline:nth-child(2) .chip{background:none;border:0;border-radius:0;color:var(--soft);padding-inline:6px}
+.studio>.flexline:nth-child(2) .selected{color:var(--ink);box-shadow:0 2px var(--up)}
+.action,.expand-copy{background:none;border:0;color:var(--ink);display:flex;align-items:center;gap:7px;min-width:40px;min-height:40px;justify-content:center;padding:4px}
+.action svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
+.action[aria-pressed=true]{color:var(--down)}
+.action[aria-pressed=true] svg{fill:currentColor}
+.expand-copy{color:var(--up);font-size:14px}
+.finder,.actions{display:flex;align-items:center;gap:16px}
+.finder{padding:8px 16px}
+.studio-body.swipe{position:relative;flex:1;min-height:0}
+.studio-body canvas{display:block;width:100%;height:auto;max-height:36dvh;object-fit:contain;background:#000;border-radius:6px}
+.studio .profile-box,.studio .empty-feed,.studio .story{border-radius:8px;background:#10161c;gap:12px}
+.studio .empty-feed{align-content:center;padding:24px}
+.empty-feed>.flexline{justify-content:flex-start;margin-top:8px}
+.empty-feed h2{font-size:22px}
+.studio .story .visual{border-radius:4px}
+.studio .story .caption{margin:0;font-size:16px;line-height:1.5}
+.actions{border-top:1px solid var(--rule);padding-top:6px}
+.studio .notice:not(:empty){position:relative;z-index:5}
+.discussion{position:absolute;z-index:4;bottom:0;inset-inline:0;background:#10171e;padding:18px 18px calc(18px + var(--phone-bottom));border-top:1px solid #37434e;box-shadow:0 -80vh 0 80vh #0008;display:grid;gap:14px;grid-template-rows:auto minmax(0,1fr) auto;height:66%;border-radius:14px 14px 0 0}
+.discussion>div:nth-child(2){overflow:auto;overscroll-behavior:contain}
+.discussion .caption{font-size:15px;margin:0}
+.discussion .author{color:var(--up);min-height:30px}
+@media(min-width:900px) and (min-height:481px){
+ dialog.studio.reading{width:min(980px,94vw)}
+ .reading .swipe{padding:0;gap:0}
+ .reading .story,.reading .profile-box,.reading .empty-feed{border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;padding:24px}
+ .reading .story:has(.visual){grid-template-columns:minmax(0,1fr) 290px;grid-template-rows:auto 1fr auto;column-gap:22px;min-height:360px}
+ .reading .story .visual{grid-area:1/1/4/2;height:100%;max-height:64dvh}
+ .reading .story>.flexline{align-items:flex-start}
+ .reading .story>.flexline>.subtle{font-size:12px;text-align:right}
+ .reading .empty-feed{max-width:640px;width:100%;align-self:center;flex:1}
+ .reading .discussion{inset:0 0 0 auto;width:360px;height:100%;box-shadow:-20px 0 80px #000b;border-radius:0}
+}
+@media(max-width:780px),(max-height:480px){
+ .ordering .ticket{gap:11px}
+ .send{padding-bottom:calc(12px + var(--phone-bottom))}
+ dialog.studio{border-radius:0}
+ .studio>.flexline{padding:6px 12px}
+ .studio>.flexline:nth-child(2){gap:5px;padding:4px 10px 8px}
+ .studio>.flexline:nth-child(2) .chip{padding-inline:3px}
+ .studio .swipe>article.story{min-height:100%;height:100%;background:#090d11;border-radius:0;justify-content:flex-start;padding:14px 15px 10px}
+ .studio .swipe>article.story>.visual{flex:1 1 0;max-height:none;min-height:0;margin:0;border-radius:0}
+ .studio .swipe>article.story>.caption{max-height:26%;overflow:auto;overscroll-behavior:auto}
+ .studio .swipe>article.story:not(:has(.visual))>.caption{margin-block:auto;font-size:21px;max-height:68%}
+ .studio .swipe>.empty-feed{flex:1;border:0;background:none;padding:20px}
+ .studio .swipe>.profile-box{border:0;border-radius:0}
+ .studio .swipe>.story .actions{gap:22px}
+}
+@media(max-width:355px){.studio>.flexline:nth-child(2){gap:2px;padding-inline:6px}.studio>.flexline:nth-child(2) button{font-size:12px}}

@@ -598,7 +598,7 @@
     const value = A.equity(acc, priceOf);
     const gain = value - A.START;
     put($('equity'), money(value));
-    put($('gain'), `${signed(gain)} (${pct(gain / A.START * 100)}) since you started`);
+    put($('gain'), `${signed(gain)} (${pct(gain / A.START * 100)}) all time`);
     put($('free'), `${money(A.power(acc))} free to trade`);
     put($('top-equity'), money(value));
     put($('top-gain'), signed(gain), tone(gain));
@@ -657,29 +657,47 @@
     const price = when === 'limit' && limit > 0 ? limit : ok ? a.fillPrice(buying, dollars * lev) : a.price;
     const size = ok ? dollars * lev / (1 + a.fee) / price : 0;
     const risk = ok && stop > 0 ? Math.min(dollars, size * price * (stop / 100 + a.fee * 2 + a.spread)) : null;
-    const end = A.wipeout({ qty: buying ? 1 : -1, avg: price, lev });
-    const value = A.equity(acc, priceOf);
-    const trade = { qty: buying ? size : -size, avg: price * (buying ? 1 + a.fee : 1 - a.fee), lev };
-    const need = ok ? A.breakEven(trade, a) : a.price;
-    put($('plan-win'), ok ? `You profit ${buying ? 'above' : 'below'} ${roughly(a, need)}. That's ${Math.abs(need / a.price * 100 - 100).toFixed(2)}% ${need > a.price ? 'up' : 'down'} from now.` : 'Enter an amount to see when you profit.');
-    put($('plan-move'), ok ? `From there, every 1% move wins or loses ${money(size * price * .01, size * price < 1000 ? 2 : 0)}.` : '');
-    put($('plan-end'), !ok ? '' : end === null ? 'Without leverage, you only lose it all if the price goes to zero.'
-      : `You lose almost all of it at ${roughly(a, end)}, ${(Math.abs(end / price - 1) * 100).toFixed(1)}% ${buying ? 'down' : 'up'}.`);
-    put($('extra-name'), `Stop loss and more${[stop > 0 && `stop ${stop}%`, target > 0 && `profit ${target}%`, when === 'limit' && 'at a price'].filter(Boolean).map((x, i) => (i ? `, ${x}` : `: ${x}`)).join('')}`);
-    put($('sheet-title'), `Trade ${a.name}`);
-    const lines = [
-      ['Trade size', `${money(size * price)} (${size.toLocaleString('en-US', { maximumSignificantDigits: 4 })} ${a.id})`],
-      ['Your price', at(a, price)],
-      [`Fee (${+(a.fee * 100).toFixed(3)}%)`, money(size * price * a.fee)],
-      ['If the stop loss hits', risk === null ? 'No stop loss set' : `about −${money(risk)} (${(risk / value * 100).toFixed(1)}% of account)`],
+    if (!problem && [stop,target].some(x=>x != null && !(x>0 && x<1000))) problem='Use percentages above 0 and below 1,000.';
+    if (!problem && (buying ? stop : target) >= 100) problem='The lower exit must be less than 100% away.';
+    if (!problem && when==='limit' && (buying ? limit>=a.price : limit<=a.price)) problem=buying?'Enter a limit below market.':'Enter a limit above market.';
+    const direction=buying?1:-1;
+    const trade={qty:size*direction,avg:price*(1+direction*a.fee),lev};
+    const end=A.wipeout(trade);
+    const exit=(x,sign)=>x>0?at(a,price*(1+sign*direction*x/100)):'Off';
+    const action=buying?'Buy':'Sell short';
+    const type=when==='limit'?'Limit':'Market';
+    put($('sheet-title'),a.id+' · Paper order');
+    put($('denom'),view.money);
+    if(when==='limit')$('limit').placeholder='Price · '+priceIn(a);
+    put($('available'),money(free)+' available');
+    put($('ask'),at(a,a.fillPrice(true,ok?dollars*lev:0)));
+    put($('bid'),at(a,a.fillPrice(false,ok?dollars*lev:0)));
+    put($('extra-name'),'Stop loss / Take profit'+(stop>0||target>0?' · '+(stop||'—')+'% / '+(target||'—')+'%':''));
+    const lines=[
+      ['Est. quantity',size.toLocaleString('en-US',{maximumSignificantDigits:6})+' '+a.id],
+      ['Exposure',money(size*price)],
+      ['Entry fee',money(size*price*a.fee)],
+      [risk===null?'Est. break-even':'Est. risk at stop',risk===null?(ok?at(a,A.breakEven(trade,a)):'—'):money(risk)]
     ];
+    if ($('review').open && !pendingEntry) refreshExit?.();
+    if ($('review').open && pendingEntry) {
+      const stale=pendingEntry.sym!==a.id || pendingEntry.held!==held || pendingEntry.qty!==held?.qty;
+      const warning=stale?'Position changed. Edit and review again.':problem;
+      $('confirm-order').disabled=!!warning;
+      showEstimate([[type+' · '+lev+'×',money(dollars)],[type==='Limit'?'Limit price':'Est. fill',at(a,price)],...lines,
+        ['Stop loss',stop==null&&held?.stop?at(a,held.stop):exit(stop,-1)],
+        ['Take profit',target==null&&held?.target?at(a,held.target):exit(target,1)],
+        ...(stop>0 && target>0?[['Reward / risk before costs',(target/stop).toFixed(2)+' : 1']]:[]),
+        ...(end==null||held?[]:[['Auto-close level',at(a,end)]])]);
+      put($('disclosure'),warning||[type==='Limit'?'Triggers at your limit. Fill may differ.':'Prices move until confirmation.',held?'Estimates cover the addition. Exits apply to the whole position.':'',lev>1?'Leverage increases losses.':'',stop>0?'Gaps can increase risk.':''].join(' '));
+    }
     const box = $('sums');
     if (!box.children.length) box.append(...lines.flatMap(() => [el('dt'), el('dd')]));
     lines.forEach(([name, text], i) => { put(box.children[i * 2], name); put(box.children[i * 2 + 1], text); });
     put($('problem'), problem);
     $('go').disabled = !!problem;
     $('go').dataset.sideColor = side;
-    put($('go'), `${when === 'limit' ? 'Wait to ' : ''}${buying ? (when === 'limit' ? 'buy' : 'Buy') : when === 'limit' ? 'short' : 'Short'} ${a.name}`);
+    put($('go'), 'Review '+action.toLowerCase()+' · '+a.id);
   }
 
   function updateCrowd() {
@@ -725,7 +743,7 @@
       })));
     } else {
       parts.push(el('div', { class: 'start' }, el('p', {}, 'No open trades.'),
-        el('button', { type: 'button', class: 'quiet', onclick: () => attempt(() => { choose('BTC'); opened(A.open(acc, asset, 'BTC', true, A.toDollars(500, view.money), nowSec())); }) }, `Try it: buy ${money(A.toDollars(500, view.money), 0)} of Bitcoin`)));
+        el('button', { type: 'button', class: 'quiet', onclick: () => attempt(() => { choose('BTC'); side='buy'; renderSide(); order(true); $('amount').focus(); }) }, 'Open Bitcoin ticket')));
     }
     if (acc.orders.length) {
       parts.push(el('h3', { class: 'gap' }, 'Waiting for a price'), table(['Market', 'Order', ['At price'], 'Placed', ''], acc.orders.map(o => [
@@ -778,6 +796,7 @@
   function renderMine() {
     const p = acc.positions[view.sym];
     const a = asset(view.sym);
+    if(p)for(const id of ['pill-close','close-all'])put($(id),p.qty>0?'Sell':'Buy to cover');
     $('mine').hidden = !p;
     $('ticket').hidden = !!p && !adding;
     document.body.classList.toggle('holding', !!p);
@@ -909,10 +928,58 @@
     toast(`${e.kind === 'buy' ? 'Bought' : 'Shorted'} ${money(e.dollars)} of ${asset(e.sym).name} at ${at(asset(e.sym), e.price)}.`);
   }
   const closedText = e => `${e.why}: ${asset(e.sym).name}, ${signed(e.pnl)} (${pct(e.pct)}).`;
+  let pendingEntry, refreshExit;
+  function showEstimate(rows) {
+    const box=$('estimate');
+    if(box.childElementCount!==rows.length*2)box.replaceChildren(...rows.flatMap(()=>[el('dt'),el('dd')]));
+    rows.flat().forEach((v,i)=>put(box.children[i],v));
+  }
+  function review(title,button,color,execute) {
+    put($('review-title'),title);
+    const confirm=$('confirm-order');
+    confirm.disabled=false;
+    confirm.dataset.sideColor=color;
+    put(confirm,button);
+    confirm.onclick=()=>{
+      if(!$('review').open || confirm.disabled)return;
+      $('review').close();
+      attempt(execute);
+    };
+    $('edit-order').onclick=()=>$('review').close();
+    $('reduce').hidden=!!pendingEntry;
+    $('review').showModal();
+  }
   const closeTrade = (id, share = 1) => attempt(() => {
-    const e = A.close(acc, asset, id, nowSec(), share);
-    changed();
-    toast(`Closed ${share < 1 ? 'half of ' : ''}${asset(id).name}: ${signed(e.pnl)} (${pct(e.pct)}).`);
+    const p=acc.positions[id], original=p.qty, a=asset(id);
+    const action=p.qty>0?'Sell':'Buy to cover';
+    pendingEntry=null;
+    refreshExit=preview;
+    function preview() {
+      if(acc.positions[id]!==p || p.qty!==original){
+        $('confirm-order').disabled=true;
+        put($('disclosure'),'Position changed. Close this review and try again.');
+        return;
+      }
+      press('[data-reduce]','reduce',share);
+      const copy={...acc,positions:{[id]:{...p}},log:[]};
+      const e=A.close(copy,asset,id,nowSec(),share);
+      showEstimate([['Position',p.qty>0?'Long':'Short'],['Close',share*100+'%'],['Quantity',e.qty.toPrecision(6)+' '+id],
+        ['Est. fill',at(a,e.price)],['Exit fee',money(e.fee)],['Est. net P&L',signed(e.pnl)],['Est. cash returned',money(A.stake(p)*share+e.pnl)]]);
+      put($('disclosure'),'Market estimate including fees. The fill price can change before confirmation.');
+    }
+    all('[data-reduce]').forEach(b=>b.onclick=()=>{
+      if(acc.positions[id]!==p || p.qty!==original)return $('review').close();
+      share=Number(b.dataset.reduce);
+      preview();
+    });
+    review(action+' '+id,'Confirm '+action.toLowerCase(),p.qty>0?'short':'buy',()=>{
+      if(acc.positions[id]!==p || p.qty!==original)throw new A.Problem('Position changed. Review again.');
+      const e=A.close(acc,asset,id,nowSec(),share);
+      adding=false;
+      changed();
+      toast('Closed '+share*100+'% of '+id+' · '+signed(e.pnl)+' ('+pct(e.pct)+')');
+    });
+    preview();
   });
 
   function choose(id) {
@@ -947,6 +1014,7 @@
   }
   function order(on) {
     document.body.classList.toggle('ordering', on);
+    if (on) $('ticket').scrollTop=0;
     if (on && phone.matches) $('sheet-close').focus({ preventScroll: true });
   }
 
@@ -991,6 +1059,7 @@
     if (name === 'score') renderScore();
   }
 
+  window.chartPost = () => !$('chart').clientWidth ? null : ({label:view.sym+' · '+SIZES[view.size],canvas:chart.takeScreenshot()});
   window.practiceGame = () => acc;
   window.practiceMoney = n => money(n);
   function listen() {
@@ -1051,13 +1120,18 @@
     $('parts').addEventListener('click', e => {
       const part = Number(e.target.dataset.part);
       if (!part) return;
-      const value = part === 1 ? A.power(acc) : Math.min(A.power(acc), A.equity(acc, priceOf) * part);
+      const value = A.power(acc)*part;
       $('amount').value = (Math.floor(A.fromDollars(value, view.money) * 100) / 100).toString();
       updateSums();
     });
     $('ticket').addEventListener('submit', e => {
       e.preventDefault();
-      attempt(() => {
+      if(Wick.guest)return Wick.signIn();
+      updateSums();
+      if($('go').disabled || $('review').open)return;
+      const held=acc.positions[view.sym],action=side==='buy'?'Buy':'Sell short';
+      pendingEntry={sym:view.sym,held,qty:held?.qty};
+      review(action+' '+view.sym,'Confirm '+action.toLowerCase(),side,() => {
         const { dollars, stop, target, limit } = ticketValues();
         const buying = side === 'buy';
         if (when === 'limit') {
@@ -1069,6 +1143,7 @@
           toast(`Order placed. It waits for ${at(asset(view.sym), limit)}.`);
         } else opened(A.open(acc, asset, view.sym, buying, dollars, nowSec(), { stop, target, lev: view.lev }));
       });
+      updateSums();
     });
     $('exits').addEventListener('submit', e => {
       e.preventDefault();
@@ -1163,26 +1238,6 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveAccount(); });
   }
 
-  function drawGuilloche() {
-    // Overlapping waves like the engraved lines on a real banknote.
-    let paths = '';
-    for (let k = 0; k < 14; k++) {
-      let d = '';
-      for (let i = 0; i <= 360; i += 2) {
-        const r = i * Math.PI / 180;
-        const R = 26 + k * 2.6 + (9 + k * .7) * Math.sin(12 * r + k * Math.PI / 7);
-        d += `${i ? 'L' : 'M'}${(284 + R * Math.cos(r)).toFixed(1)} ${(62 + R * Math.sin(r)).toFixed(1)}`;
-      }
-      paths += `<path d="${d}Z"/>`;
-    }
-    for (let k = 0; k < 9; k++) {
-      let d = '';
-      for (let x = 0; x <= 340; x += 4) d += `${x ? 'L' : 'M'}${x} ${(127 + 12 * Math.sin(x / 27 + k * .7) * Math.cos(x / 80)).toFixed(1)}`;
-      paths += `<path d="${d}"/>`;
-    }
-    $('guilloche').innerHTML = `<defs><linearGradient id="inks" gradientUnits="userSpaceOnUse" x1="0" x2="340" y1="0" y2="0"><stop stop-color="#5cc3dc"/><stop offset="1" stop-color="#b79ae0"/></linearGradient></defs><g stroke="url(#inks)">${paths}</g>`;
-  }
-
   // ---- The clock ----
 
   function advance() {
@@ -1245,7 +1300,6 @@
     const events = advance();
     buildRows();
     listen();
-    drawGuilloche();
     running = true;
     renderMoney();
     applyLook();
