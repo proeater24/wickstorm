@@ -111,7 +111,6 @@
   // ---- What you're looking at ----
 
   const kept = read('paper-view');
-  if (kept && !kept.money && kept.size === 15) kept.size = 60; // 15 seconds was the old start, not a choice
   const view = { sym: 'BTC', size: 60, look: 'candles', averages: false, lev: 1, group: 'All', order: 'usual', tab: 'open', money: 'GBP', folded: false, ...kept };
   if (!A.MONEY[view.money]) view.money = 'GBP';
   if (!asset(view.sym)) view.sym = 'BTC';
@@ -151,7 +150,8 @@
   const fast = chart.addLineSeries({ ...plain, lineWidth: 1, color: css('--fast') });
   const slow = chart.addLineSeries({ ...plain, lineWidth: 1, color: css('--slow') });
 
-  const SIZES = { 5: '5s', 15: '15s', 30: '30s', 60: '1m', 300: '5m', 900: '15m', 1800: '30m', 3600: '1h', 14400: '4h', 86400: '1 day', 604800: '1 week' };
+  const SIZES = { 60: '1m', 300: '5m', 900: '15m', 3600: '1h', 86400: '1D' };
+  if (!Object.hasOwn(SIZES, view.size)) view.size = ({ 1800: 900, 14400: 3600, 604800: 86400 })[view.size] ?? 60;
   const howMany = size => (phone.matches ? { 604800: 415 }[size] ?? 500 : { 86400: 2900, 604800: 415 }[size] ?? 1500); // days and weeks go back 8 years
   let list = [];
   const mean = (end, n) => {
