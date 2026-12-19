@@ -244,14 +244,45 @@
     };
     let drag = null;
     const fingers = new Set();
-    let pinch=null;
+    let pinch=null,pan=null;
+    // Work in chart-local CSS pixels, including after rotation or downscaling.
+    function point(t){
+      const b=box.getBoundingClientRect(), turn=Number(document.documentElement.dataset.turn);
+      if(turn===-90)return {x:(b.bottom-t.clientY)*box.clientWidth/b.height,y:(t.clientX-b.left)*box.clientHeight/b.width};
+      if(turn===90)return {x:(t.clientY-b.top)*box.clientWidth/b.height,y:(b.right-t.clientX)*box.clientHeight/b.width};
+      return {x:t.clientX-b.left,y:t.clientY-b.top};
+    }
     const measure=e=>{
-      const [a,b]=e.touches;
+      const a=point(e.touches[0]),b=point(e.touches[1]);
       const w=chart.timeScale().width();
-      const center=((a.clientX+b.clientX)/2-box.getBoundingClientRect().left)/w;
-      return {distance:Math.max(12,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),x:Math.max(0,Math.min(1,center))};
+      const center=(a.x+b.x)/(2*w);
+      return {distance:Math.max(12,Math.hypot(a.x-b.x,a.y-b.y)),x:Math.max(0,Math.min(1,center))};
     };
     function gesture(e){
+      if(document.documentElement.classList.contains('sideways')){
+        // The chart library assumes horizontal screen X. Own touch scrolling here
+        // so the chart does not also scroll along the unrotated screen axis.
+        e.stopPropagation();
+        if(e.cancelable)e.preventDefault();
+        if(e.touches.length===1){
+          pinch=null;
+          const scale=chart.timeScale(), r=scale.getVisibleLogicalRange(), w=scale.width();
+          if(!r||!w)return;
+          const p=point(e.touches[0]);
+          if(e.type==='touchstart'||!pan){
+            pan={x:p.x,y:p.y,span:r.to-r.from,to:r.to,price:p.x>w};
+            return;
+          }
+          if(pan.price){
+            stretch(Math.exp((pan.y-p.y)/140));pan.y=p.y;return;
+          }
+          const to=Math.min(list.length+ROOM,Math.max(pan.span-1,pan.to+(pan.x-p.x)*pan.span/w));
+          moved=true;
+          scale.setVisibleLogicalRange({from:to-pan.span,to});
+          return;
+        }
+      }
+      pan=null;
       if(e.touches.length!==2){pinch=null;return;}
       if(e.cancelable)e.preventDefault();
       drag=null;
@@ -269,7 +300,11 @@
       scale.setVisibleLogicalRange({from:to-span,to});
     }
     for(const type of ['touchstart','touchmove'])box.addEventListener(type,gesture,{capture:true,passive:false});
-    for(const type of ['touchend','touchcancel'])box.addEventListener(type,()=>{pinch=null;drag=null;},{capture:true});
+    for(const type of ['touchend','touchcancel'])box.addEventListener(type,e=>{
+      pinch=null;pan=null;drag=null;
+      if(document.documentElement.classList.contains('sideways'))e.stopPropagation();
+    },{capture:true});
+    addEventListener('orientationchange',()=>{pinch=null;pan=null;drag=null;fingers.clear();});
     for(const type of ['gesturestart','gesturechange'])box.addEventListener(type,e=>e.preventDefault(),{passive:false});
 
     box.addEventListener('pointerdown', e => {

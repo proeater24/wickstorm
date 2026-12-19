@@ -1,5 +1,4 @@
 (() => {
-if(document.documentElement.classList.contains('portrait-host'))return;
 const $=id=>document.getElementById(id);
 function el(tag,cls,...kids){
   const n=document.createElement(tag); n.className=cls;

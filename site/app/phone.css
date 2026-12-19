@@ -11,9 +11,34 @@ html.iphone.compact { --phone-top:max(32px,env(safe-area-inset-top,0px)) }
   body[data-page].ordering .ticket {max-height:calc(100dvh - var(--phone-top) - 12px)}
 }
 html.handset body:not([data-page])>.top {border-top:var(--phone-top) solid black;background:black}
-html.portrait-host,html.portrait-host body {margin:0;padding:0;overflow:hidden;width:100%;height:100%;background:#000}
-html.portrait-host body>:not(#portrait-view) {display:none!important}
-#portrait-view {position:fixed;left:50%;top:50%;display:block;border:0;max-width:none;max-height:none;transform-origin:center;background:#000}
-html.iphone:not(.portrait-host) .pages {padding-bottom:max(20px,env(safe-area-inset-bottom))}
-html.iphone.compact:not(.portrait-host) .pages {padding-bottom:env(safe-area-inset-bottom)}
-html.handset.portrait-host body {border:0;display:block}
+/* Rotate the document once. Native modal dialogs live in the top layer. */
+html.iphone .pages {padding-bottom:max(20px,env(safe-area-inset-bottom))}
+html.iphone.compact .pages {padding-bottom:env(safe-area-inset-bottom)}
+html.sideways {overflow:hidden;background:#000;--portrait:translate(-50%,-50%) rotate(var(--turn)) scale(var(--fit))}
+html.sideways body,html.sideways dialog:modal {
+ position:fixed;inset:50% auto auto 50%;margin:0;transform:var(--portrait);transform-origin:center;
+}
+html.sideways body {width:var(--pw);height:var(--ph);padding-inline:0;overflow:hidden}
+html.sideways body:not([data-page]) {overflow-y:auto;--side:16px}
+html.sideways dialog:modal {width:min(420px,calc(var(--pw) - 28px));max-width:var(--pw);max-height:calc(var(--ph) - 100px)}
+html.sideways dialog.studio:modal {width:var(--pw);height:var(--ph);max-height:var(--ph);padding-block:var(--phone-top) 20px}
+html.sideways .studio .visual {max-height:calc(var(--ph) - 390px)}
+html.sideways .studio>.flexline:nth-child(2) button {font-size:12px}
+html.sideways .top {padding-inline:9px}
+html.sideways .top .worth {font-size:13px}
+html.sideways .pages :is(#nav-mine,#nav-markets){max-width:calc(var(--pw)/5)}
+html.sideways .ordering .ticket {max-height:calc(var(--ph) - var(--phone-top) - 12px)}
+html.sideways .mine {max-height:calc(var(--ph)*.62)}
+html.sideways .toast {width:calc(var(--pw) - 28px)}
+html.sideways #gate {padding-inline:20px}
+html.sideways #gate h1 {font-size:28px}
+html.sideways .entry {min-width:0}
+html.sideways .pages {padding-bottom:20px}
+html.sideways .top .brand {font-size:14px;gap:4px}
+html.sideways .top .brand svg {width:22px}
+html.sideways .top nav {gap:8px}
+html.sideways .top nav a[href="/help/"] {display:none}
+html.sideways .top nav :is(.button,button) {font-size:12px;padding:6px}
+html.sideways .hero h1 {font-size:40px}
+html.sideways .hero .lead {font-size:16px}
+html.sideways #picker:modal {padding:12px;font-size:14px}

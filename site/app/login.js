@@ -1,6 +1,5 @@
 (() => {
   'use strict';
-  if (document.documentElement.classList.contains('portrait-host')) return;
   const $ = id => document.getElementById(id);
   const text = (id,value) => { $(id).textContent = value; };
   const known = new Set(Market.LIST.map(([s]) => s));
@@ -177,7 +176,12 @@
     show('gate',false);
     document.body.classList.remove('locked');
     const script=document.createElement('script');
-    script.src='/app/app.js';document.head.append(script);
+    script.onerror=()=>{
+      document.body.classList.add('locked');
+      show('gate',true);show('loading',true);show('retry-access',true);
+      text('loading','Could not load the chart. Check your connection and retry.');
+    };
+    script.src='/app/app.js?v=touch2';document.head.append(script);
   }
   function enter() {
     if (!user.id) {

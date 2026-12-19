@@ -342,6 +342,7 @@ dialog .pair { align-items: end; }
   }
 }
 @media (max-height: 480px) and (min-width: 600px) {
+  html:not(.sideways) {
   [data-page="trade"] main { flex-direction: row; }
   [data-page="trade"] .stage { min-width: 0; }
   .mine { display: grid; width: 260px; grid-template-columns: minmax(0, 1fr); gap: 6px; max-height: none; align-content: start; }
@@ -352,6 +353,7 @@ dialog .pair { align-items: end; }
   .pages svg { width: 18px; height: 18px; }
   .quick { padding: 6px 14px; }
   .quick .go { min-height: 40px; }
+  }
 }
 @media (min-width: 781px) and (min-height: 481px) {
   .folded:not([data-big="desk"]) .desk > [role="tabpanel"] { display: none; }
