@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const { World, KINDS, TICK, slot, oldAsset } = window.Market;
+  const { World, TICK, slot, oldAsset } = window.Market;
   const A = window.Account;
   const LC = window.LightweightCharts;
   const $ = id => document.getElementById(id);
@@ -701,6 +701,7 @@
   }
 
   function updateCrowd() {
+    if(view.tab!=='crowd')return;
     const a = asset(view.sym);
     const c = a.crowd();
     const share = Math.round(c.buying * 100);
@@ -710,9 +711,9 @@
     $('balance').firstElementChild.style.width = `${share}%`;
     $('crowd-groups').replaceChildren(...c.groups.map(g => el('li', {}, g.label, el('span', {}, `${g.holding} of ${g.count} hold it`))));
     $('tape').replaceChildren(...c.tape.slice(big() === 'desk' ? -20 : -8).reverse().map(t => el('li', {},
-      el('span', {}, t.name, ' ', el('small', {}, KINDS[t.kind].replace(/s$/, ''))),
-      el('span', { class: t.buying ? 'up' : 'down' }, `${t.buying ? 'bought' : 'sold'} ${money(t.dollars, 0)}`))));
-    const book = a.book(big() === 'desk' ? 10 : 4);
+      el('span', {}, t.name, ' ', el('small', {}, t.reason)),
+      el('span', { class: t.buying ? 'up' : 'down' }, `${t.buying ? 'Buy' : 'Sell'} ${money(t.dollars, 0)} @ ${at(a,t.price)}`))));
+    const book = a.book(big() === 'desk' ? 10 : 4,c.tape);
     const most = Math.max(...[...book.asks, ...book.bids].map(l => l.dollars));
     const level = cls => l => el('div', { class: cls, style: `--w: ${(l.dollars / most * 100).toFixed(0)}%` }, el('span', {}, at(a, l.price)), el('span', {}, money(l.dollars, 0)));
     $('book').replaceChildren(...book.asks.reverse().map(level('down')), el('p', {}, `Spread ${at(a, a.ask - a.bid)}`), ...book.bids.map(level('up')));
@@ -1057,6 +1058,7 @@
       $(t.getAttribute('aria-controls')).hidden = !on;
     }
     if (name === 'score') renderScore();
+    if (name === 'crowd') updateCrowd();
   }
 
   window.chartPost = () => !$('chart').clientWidth ? null : ({label:view.sym+' · '+SIZES[view.size],canvas:chart.takeScreenshot()});

@@ -181,7 +181,7 @@
       show('gate',true);show('loading',true);show('retry-access',true);
       text('loading','Could not load the chart. Check your connection and retry.');
     };
-    script.src='/app/app.js?v=desk';document.head.append(script);
+    script.src='/app/app.js?v=flow';document.head.append(script);
   }
   function enter() {
     if (!user.id) {

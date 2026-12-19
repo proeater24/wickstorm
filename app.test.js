@@ -364,3 +364,32 @@ test('the download list only offers files that are really there', async () => {
     assert.equal(r.headers['Cache-Control'], 'no-store');
   }
 });
+
+test('bot positions replay consistently, including fills across session boundaries', () => {
+  const a=new World().byId.BTC, b=new World().byId.BTC;
+  a.moveTo(OPENED+7280);
+  const first=a.crowd();
+  a.moveTo(OPENED+7330);
+  b.moveTo(a.now);
+  const next=a.crowd();
+  assert.deepEqual(next,b.crowd());
+  assert.deepEqual(first.tape.filter(f=>f.t>a.now-120),next.tape.filter(f=>f.t<=a.now-50));
+  assert.equal(next.groups.reduce((n,g)=>n+g.count,0),a.bots.length);
+  const seen=new Set();
+  for(const bot of a.bots){
+    const cycle=Math.floor((a.now-bot.offset)/(bot.span*bot.pace));
+    const {qty,fills}=a.session(bot,cycle-1);
+    assert.equal(qty,0);
+    let inventory=0;
+    for(const f of fills){
+      seen.add(f.reason);
+      assert.ok(f.cash>=-1e-7 && f.qty>=0 && f.units>0 && f.t<=a.now);
+      inventory+=f.buying?f.units:-f.units;
+      near(inventory,f.qty);
+    }
+  }
+  for(const reason of ['Split fill','Trim','Stop','Momentum','Attention','Dip'])assert.ok(seen.has(reason),reason);
+  const base=a.book(2), after=a.book(2,[{buying:true,dollars:1000,t:a.now}]);
+  assert.ok(after.asks[0].dollars<base.asks[0].dollars);
+  assert.deepEqual(after.bids,base.bids);
+});

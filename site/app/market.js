@@ -98,7 +98,7 @@
     chaser: 'Trend chasers',
     dipper: 'Dip buyers',
     bargain: 'Bargain hunters',
-    gut: 'Gut-feeling traders',
+    gut: 'Attention traders',
     holder: 'Long-term holders',
   };
   const MIX = ['chaser', 'chaser', 'chaser', 'dipper', 'dipper', 'bargain', 'gut', 'gut', 'gut', 'holder'];
@@ -234,8 +234,12 @@
 
     // What you would really get: bigger orders push the price against you (slippage).
     fillPrice(buying, dollars) {
+      return this.execution(this.price,buying,dollars);
+    }
+
+    execution(mid,buying,dollars) {
       const push = this.vol * this.rules.push * Math.sqrt(dollars / (this.ticket * 200));
-      return buying ? this.ask * (1 + push) : this.bid * (1 - push);
+      return buying ? mid*(1+this.spread/2)*(1+push) : mid*(1-this.spread/2)*(1-push);
     }
 
     // The newest candles up to now. Each one starts where the one before ended.
@@ -268,52 +272,116 @@
       return {
         i,
         kind,
-        name: FIRST[Math.floor(roll(2) * FIRST.length)] + LAST[Math.floor(roll(3) * LAST.length)],
+        name: FIRST[Math.floor(roll(2) * FIRST.length)] + LAST[Math.floor(roll(3) * LAST.length)] + (i + 1),
         look: kind === 'bargain' ? 21600 : [15, 60, 300][Math.floor(roll(4) * 3)], // how far back they compare the price, in seconds
-        pace: (kind === 'holder' ? 120 : 25) * (.5 + roll(5)), // seconds between decisions
+        pace: Math.round(({chaser:14,dipper:23,gut:18,bargain:95,holder:3600})[kind]*(.55+roll(5))),
+        delay: .08 + roll(8)*.8,
+        bias: roll(9), // tendency to bank small profits and give losers more room
+        span: 18+Math.floor(roll(10)*25),
+        offset: Math.floor(roll(11)*10000),
         nerve: .2 + roll(6) * .8, // how big a move must be before they react
         size: .3 + roll(7) ** 3 * 5,
       };
     }
 
-    // Does this bot hold the market after its n-th decision?
-    holds(bot, n) {
-      const luck = dice(this.nr, 1000 + bot.i, bot.kind === 'holder' ? Math.floor(n / 20) : n, 10);
-      if (bot.kind === 'holder') return luck < .75;
-      const t = n * bot.pace;
-      const move = (this.logAt(t) - this.logAt(t - bot.look)) / (this.vol * Math.sqrt(bot.look / 60));
-      if (bot.kind === 'gut') return luck < .5 + Math.max(-.35, Math.min(.35, move * .2)); // copies the crowd
-      return bot.kind === 'chaser' ? move > bot.nerve : move < -bot.nerve;
+    // Staggered sessions bound the replay cost. Each starts flat and exits on its
+    // final decision, so opening the app halfway through gives the same inventory.
+    session(bot, cycle) {
+      const key=1000+bot.i, start=cycle*bot.span;
+      const draw=(n,k)=>dice(this.nr,key,n,k);
+      const capital=this.ticket*bot.size*(.5+draw(start,21));
+      const risk=this.vol*Math.sqrt(bot.pace/60)*(.7+bot.nerve);
+      const style=bot.kind, patient=style==='holder';
+      let qty=0, avg=0, cash=capital, pending=0, cooldown=0;
+      const fills=[];
+      for(let j=0;j<bot.span;j++){
+        const n=start+j, last=j===bot.span-1;
+        const t=bot.offset+n*bot.pace+Math.floor(draw(n,22)*bot.pace*.85/TICK)*TICK;
+        if(t>this.now)break;
+        if(!qty && (last || j<cooldown || draw(n,23)<.22))continue;
+        const log=this.logAt(t), mid=this.anchor*Math.exp(log);
+        const seen=t-Math.round(bot.delay*Math.min(12,bot.pace/3)/TICK)*TICK;
+        const signal=(this.logAt(seen)-this.logAt(seen-bot.look))/(this.vol*Math.sqrt(bot.look/60));
+        const change=qty?Math.log(mid/avg):0;
+        let reason='', amount=0, sold=0;
+        if(qty){
+          const stop=risk*(1.3+bot.bias*2.6), take=risk*(2.6-bot.bias*1.7);
+          if(last || change < -stop){
+            reason=last?'Session close':'Stop';sold=qty;
+          }else if(change>take && draw(n,24)<.35+.5*bot.bias){
+            sold=draw(n,25)<.48?qty/2:qty;
+            reason=sold===qty?'Take profit':'Trim';
+          }else if(!patient && style==='chaser' && signal < -bot.nerve && draw(n,26)>.4){
+            reason='Reversal';sold=qty;
+          }else if(pending>0){
+            reason='Split fill';amount=pending;
+          }else if(style==='dipper' && signal < -bot.nerve && change<0 && cash>capital*.22){
+            reason='Average down';amount=cash*.6;
+          }
+        }else{
+          // Delay and hesitation differ across traders, even on the same move.
+          const reaction=signal+(draw(n,27)-.5)*.35;
+          if(style==='chaser' && reaction>bot.nerve)reason='Momentum';
+          if(style==='dipper' && reaction< -bot.nerve)reason='Dip';
+          if(style==='bargain' && reaction< -bot.nerve*.75)reason='Value';
+          if(style==='gut' && draw(n,28)<Math.min(.85,.06+Math.abs(signal)*.28))reason='Attention';
+          if(patient && draw(n,29)<.25)reason='Accumulate';
+          if(reason){
+            amount=cash*(.32+.66*draw(n,30));
+            if(amount>this.ticket*.6 && draw(n,31)<.65){
+              pending=amount*(.25+.4*draw(n,32));amount-=pending;
+            }
+          }
+        }
+        if(!reason)continue;
+        const buying=amount>0;
+        if(!buying || reason==='Split fill')pending=0;
+        const dollars=buying?Math.min(amount,cash)/(1+this.fee):sold*mid;
+        const price=this.execution(mid,buying,dollars);
+        const units=buying?dollars/price:sold;
+        if(buying){
+          avg=(qty*avg+units*price*(1+this.fee))/(qty+units);
+          qty+=units;cash-=units*price*(1+this.fee);
+        }else{
+          qty-=units;cash+=units*price*(1-this.fee);
+          if(!qty)cooldown=j+2+Math.floor(draw(n,33)*3);
+        }
+        fills.push({t,id:bot.i,name:bot.name,kind:style,buying,price,units,dollars:price*units,qty,cash,reason});
+      }
+      return {qty,fills};
     }
 
-    // What every bot holds now, and the trades of the last two minutes.
     crowd() {
-      const groups = Object.fromEntries(Object.entries(KINDS).map(([kind, label]) => [kind, { label, count: 0, holding: 0 }]));
-      const tape = [];
-      for (const bot of this.bots) {
-        let n = Math.floor(this.now / bot.pace);
-        let after = this.holds(bot, n);
-        groups[bot.kind].count++;
-        if (after) groups[bot.kind].holding++;
-        for (; n * bot.pace > this.now - 120; n--) {
-          const before = this.holds(bot, n - 1);
-          if (before !== after) tape.push({ t: n * bot.pace, name: bot.name, kind: bot.kind, buying: after, dollars: this.ticket * bot.size * (.6 + dice(this.nr, bot.i, n, 11) * .8) });
-          after = before;
+      const groups=Object.fromEntries(Object.entries(KINDS).map(([kind,label])=>[kind,{label,count:0,holding:0}]));
+      const tape=[];
+      for(const bot of this.bots){
+        const cycle=t=>Math.floor((t-bot.offset)/(bot.pace*bot.span));
+        const current=cycle(this.now);
+        const group=groups[bot.kind];
+        group.count++;
+        for(let k=cycle(this.now-120);k<=current;k++){
+          const result=this.session(bot,k);
+          if(k===current && result.qty>0)group.holding++;
+          for(const fill of result.fills)if(fill.t>this.now-120)tape.push(fill);
         }
       }
-      tape.sort((a, b) => a.t - b.t);
-      const recent = tape.filter(x => x.t > this.now - 60);
-      return { groups: Object.values(groups), tape, buying: recent.length ? recent.filter(x => x.buying).length / recent.length : .5 };
+      tape.sort((a,b)=>a.t-b.t || a.id-b.id);
+      const recent=tape.filter(x=>x.t>this.now-60);
+      return {groups:Object.values(groups),tape,buying:recent.length?recent.filter(x=>x.buying).length/recent.length:.5};
     }
 
     // Order book, thicker at round prices like in real markets.
-    book(levels) {
+    book(levels, tape=[]) {
+      // Aggressive fills consume near-side depth. Liquidity replenishes over seconds.
+      const consumed=dir=>tape.reduce((sum,f)=>sum+(f.buying===(dir>0)?f.dollars*Math.exp((f.t-this.now)/6):0),0);
+      const pressure={1:consumed(1),'-1':consumed(-1)};
       const step = Math.max(10 ** -this.decimals, this.price * Math.max(this.spread, this.vol * .03));
       const side = dir => Array.from({ length: levels }, (_, i) => {
         const price = (dir > 0 ? this.ask : this.bid) + dir * step * i;
         const slot = Math.round(price / step);
         const wobble = Math.abs(Math.sin(slot * 12.9898 + Math.floor(this.now / 2) * .7) * 43758.5453) % 1;
-        return { price, dollars: this.ticket * (2 + i * .8) * (.5 + wobble * 1.5) * (slot % 10 === 0 ? 2.4 : 1) };
+        const depth=1/(1+pressure[dir]/(this.ticket*4*(i+1)**2));
+        return { price, dollars: depth * this.ticket * (2 + i * .8) * (.5 + wobble * 1.5) * (slot % 10 === 0 ? 2.4 : 1) };
       });
       return { asks: side(1), bids: side(-1) };
     }
